@@ -26,16 +26,8 @@ loginForm.addEventListener("submit", async (e) =>
         //if successful, redirect to either dashboards
         if (data.message === "Login successful") {
             //prof email sends to prof dashboard
-            if (email.endsWith("@mcgill.ca")) {
-                window.location.href = "dashboardprof.html";
-            } 
-            //student email sends to student dashboard
-            else if (email.endsWith("@mail.mcgill.ca")) {
-                window.location.href = "dashboardstudent.html";
-            } 
-            else {
-                alert("Invalid");
-            }
+           
+            window.location.href = "dashboard.html";
         }
 
     } catch (err) {
