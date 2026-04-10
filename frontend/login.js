@@ -1,75 +1,78 @@
 //logging in
 const loginForm = document.getElementById("loginForm");
+if(loginForm){
+    //listen when login form is submitted
+    loginForm.addEventListener("submit", async (e) => 
+    {
+        //prevent the page from refreshing when form is submitted
+        e.preventDefault();
 
-//listen when login form is submitted
-loginForm.addEventListener("submit", async (e) => 
-{
-    //prevent the page from refreshing when form is submitted
-    e.preventDefault();
+        //get form input values
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
 
-    //get form input values
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
+        try {
+            //send login request to backend server node.js
+            const res = await fetch(`/login`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ email, password })});
 
-    try {
-        //send login request to backend server node.js
-        const res = await fetch(`/login`, {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ email, password })});
+            //convert server response
+            const data = await res.json();
+            //show message from server
+            alert(data.message);
+            
+            //if successful, redirect to either dashboards
+            if (data.message === "Login successful") {
+                //prof email sends to prof dashboard
+            
+                window.location.href = "dashboard.html";
+            }
 
-        //convert server response
-        const data = await res.json();
-        //show message from server
-        alert(data.message);
-        
-        //if successful, redirect to either dashboards
-        if (data.message === "Login successful") {
-            //prof email sends to prof dashboard
-           
-            window.location.href = "dashboard.html";
+        } catch (err) {
+            alert("Cannot connect to server during this time");
         }
+    }); 
+}
 
-    } catch (err) {
-        alert("Cannot connect to server during this time");
-    }
-});
 
 
 
 //registering
 const registerForm = document.getElementById("registerForm");
 
+if(registerForm){
+    registerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
 
-registerForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
+        const id = document.getElementById("regID").value;
+        const email = document.getElementById("regEmail").value;
+        const password = document.getElementById("regPassword").value;
+        const confirm = document.getElementById("confirmPassword").value;
 
-    const id = document.getElementById("regID").value;
-    const email = document.getElementById("regEmail").value;
-    const password = document.getElementById("regPassword").value;
-    const confirm = document.getElementById("confirmPassword").value;
-
-    //confirm password
-    if (password !== confirm) {
-        alert("Passwords do not match. Re-enter your password");
-        return;
-    }
-
-    try {
-        const res = await fetch("/register", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ email, password })});
-
-        const data = await res.json();
-        alert(data.message);
-
-        //redirect to login page if successful
-        if (data.message === "Registered successfully") {
-            window.location.href = "index.html";
+        //confirm password
+        if (password !== confirm) {
+            alert("Passwords do not match. Re-enter your password");
+            return;
         }
 
-    } catch (err) {
-        alert("Cannot connect to server during this time");
-    }
-});
+        try {
+            const res = await fetch("/register", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ email, password })});
+
+            const data = await res.json();
+            alert(data.message);
+
+            //redirect to login page if successful
+            if (data.message === "Registered successfully") {
+                window.location.href = "index.html";
+            }
+
+        } catch (err) {
+            alert("Cannot connect to server during this time");
+        }
+    });
+}

@@ -34,7 +34,7 @@
         <form id="registerForm">
 
             <label>ID</label>
-            <input type="text" id="regID" placeholder="Enter your 9-digit ID" required>
+            <input type="text" id="regID" pattern="\d{9}" maxlength="9" placeholder="Enter your 9-digit ID" required>
 
             <label>Email Address</label>
             <input type="email" id="regEmail" placeholder="Enter your McGill email" required>
@@ -61,7 +61,7 @@
 
 </div>
 
-<script src="login.js"></script>
+<script src="login.js" defer></script>
 
 </body>
 </html>
