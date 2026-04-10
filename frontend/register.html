@@ -4,27 +4,15 @@
     <title>Register - MeetMeMcGill</title>
     <link rel="stylesheet" href="login.css">
 <style>
-    .login-page{
-height:100vh;
-display:flex;
-justify-content:center;
-align-items:center;
+.login-page{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
 
-background:linear-gradient(
-135deg,
-#cfd8f4,
-#bf7979
-);
+    background:linear-gradient(135deg,#cfd8f4,#bf7979);
 }
 
-body {
-    opacity: 1;
-    transition: opacity 0.4s ease;
-}
-
-body.fade-out {
-    opacity: 0;
-}
 </style>
 
 
@@ -44,6 +32,9 @@ body.fade-out {
         <h1>Create an Account</h1>
 
         <form id="registerForm">
+
+            <label>ID</label>
+            <input type="text" id="regID" placeholder="Enter your 9-digit ID" required>
 
             <label>Email Address</label>
             <input type="email" id="regEmail" placeholder="Enter your McGill email" required>

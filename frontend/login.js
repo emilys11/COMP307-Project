@@ -44,6 +44,7 @@ const registerForm = document.getElementById("registerForm");
 registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
+    const id = document.getElementById("regID").value;
     const email = document.getElementById("regEmail").value;
     const password = document.getElementById("regPassword").value;
     const confirm = document.getElementById("confirmPassword").value;
