@@ -1,9 +1,44 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Booking App</title>
+    <title>MeetMeMcGill</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="login.css">
 </head>
+
 <body>
-  <h1>Frontend coming soon</h1>
+
+<div class="login-page">
+
+    <div class="login-card">
+
+        <!--logo-->
+        <img src="logo.png" class="logo" alt="MeetMeMcGill Logo">
+        <!--title-->
+        <h1>Welcome to MeetMeMcGill</h1>
+        <!--form-->
+        <form id="loginForm">
+            <label>Email Address</label>
+            <input type="email" id="email" placeholder="Enter your McGill email" required>
+
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Enter your password" required>
+
+
+            <button type="submit" class="login-button">Login</button>
+        </form>
+
+        <div class="divider">
+            <span>or</span>
+        </div>
+        <!--register-->
+        <p class="register">
+            Don't have an account? <a href="register.html">Register here</a>
+        </p>
+    </div>
+</div>
+
+<script src="login.js"></script>
+
 </body>
 </html>
