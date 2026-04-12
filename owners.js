@@ -58,11 +58,31 @@ function renderOwners(list) {
     slotsDiv.style.display = "none";
     slotsDiv.style.marginTop = "10px";
 
-    owner.slots.forEach(slot => {
-      const slotItem = document.createElement("div");
-      slotItem.textContent = slot;
-      slotsDiv.appendChild(slotItem);
-    });
+    // EMAIL BUTTON
+    const emailBtn = document.createElement("button");
+    emailBtn.textContent = "✉️ Send Email";
+    emailBtn.style.display = "block";
+    emailBtn.style.marginBottom = "8px";
+    emailBtn.style.cursor = "pointer";
+
+    emailBtn.onclick = (e) => {
+      e.stopPropagation(); // prevent toggle
+      window.location.href = `mailto:${owner.email}`;
+    };
+
+    // BOOKING BUTTON
+    const bookingBtn = document.createElement("button");
+    bookingBtn.textContent = "📅 Create Booking Request";
+    bookingBtn.style.display = "block";
+    bookingBtn.style.cursor = "pointer";
+
+    bookingBtn.onclick = (e) => {
+      e.stopPropagation(); // prevent toggle
+      window.location.href = `prof-calendar.html?ownerId=${owner.id}`;
+    };
+
+    slotsDiv.appendChild(emailBtn);
+    slotsDiv.appendChild(bookingBtn);
 
     header.onclick = () => {
       const isOpen = slotsDiv.style.display === "block";
