@@ -40,7 +40,7 @@ app.post("/register", async (req, res) => {
 
     //inserting user into users table in db
     con.query(
-        "INSERT INTO Users (email, password) VALUES (?,?,?)",
+        "INSERT INTO Users (id,email, password) VALUES (?,?,?)",
         [id,email, hashed],
         (err) => {
             if (err) {
