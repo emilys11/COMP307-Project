@@ -24,7 +24,7 @@ if(loginForm){
             alert(data.message);
             
             //if successful, redirect to either dashboards
-            if (data.message === "Login successful") {
+            if (data.message === "login success") {
                 //prof email sends to prof dashboard
             
                 window.location.href = "dashboard.html";
