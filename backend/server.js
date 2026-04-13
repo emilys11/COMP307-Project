@@ -6,8 +6,8 @@ const app = express();
 const bcrypt = require("bcrypt");
 
 var con   = mysql.createConnection({
-  host: "localhost",
-  port : PORT,
+  host: "127.0.0.1",
+  port : 3306,
   user: "cs307-user",
   password:"DGYDXiWhVictpycCqlVJ",
   database: "p3"
@@ -23,13 +23,13 @@ con.connect(err => {
 
 //middleware
 app.use(express.json());
-app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, "../frontend")));
 
 
 
 //registering
 app.post("/register", async (req, res) => {
-    const {email, password} = req.body;
+    const {id,email, password} = req.body;
 
     //make sure it's a mcgill email
     if (!(email.endsWith("@mcgill.ca") || email.endsWith("@mail.mcgill.ca"))) {
@@ -40,8 +40,8 @@ app.post("/register", async (req, res) => {
 
     //inserting user into users table in db
     con.query(
-        "INSERT INTO Users (email, password) VALUES (?, ?)",
-        [email, hashed],
+        "INSERT INTO Users (email, password) VALUES (?,?,?)",
+        [id,email, hashed],
         (err) => {
             if (err) {
                 return res.json({message:"user already exists"});

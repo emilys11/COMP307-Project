@@ -16,7 +16,7 @@ if(loginForm){
             const res = await fetch(`/login`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({ email, password })});
+                body: JSON.stringify({id, email, password})});
 
             //convert server response
             const data = await res.json();
@@ -25,7 +25,6 @@ if(loginForm){
             
             //if successful, redirect to either dashboards
             if (data.message === "login success") {
-                //prof email sends to prof dashboard
             
                 window.location.href = "dashboard.html";
             }
