@@ -10,7 +10,7 @@ var con   = mysql.createConnection({
   port : 3306,
   user: "cs307-user",
   password:"DGYDXiWhVictpycCqlVJ",
-  database: "p3"
+  database: "comp-307-db"
 });
 
 con.connect(err => {
@@ -44,19 +44,20 @@ app.post("/register", async (req, res) => {
         [id,email, hashed],
         (err) => {
             if (err) {
-                return res.json({message:"user already exists"});
-            }
-            res.json({message:"registration success"});
+            console.log("DB ERROR:", err);
+            return res.json({message:"registration failed"});
+        }
+        res.json({message:"registration success"});
         }
     );
 });
 
 //logging in
 app.post("/login", (req, res) => {
-    const { email, password } = req.body;
+    const {email, password} = req.body;
 
     con.query(
-        "SELECT * FROM users WHERE email = ?",
+        "SELECT * FROM Users WHERE email = ?",
         [email],
         async (err, results) => {
             //nothing in results means user does not exist

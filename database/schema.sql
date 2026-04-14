@@ -1,7 +1,5 @@
 -- Database schema will go here
-CREATE DATABASE p3;
-
-USE p3;
+USE comp-307-db;
 
 CREATE TABLE Users (
     id VARCHAR(9) PRIMARY KEY,
