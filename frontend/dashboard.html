@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>MeetMe McGill Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="left">📅 MeetMe McGill</div>
+
+        <div class="center">
+            <a href="owners.html">
+                <button>Book Appointment</button>
+            </a>
+        </div>
+
+        <div class="right">
+            <button>🏠</button>
+
+            <div class="profile" onclick="toggleDropdown()">
+                <div class="avatar">SC</div>
+                <div id="dropdown" class="dropdown hidden">
+                    <p>Settings</p>
+                    <p>Help</p>
+                    <p onclick="logout()">Logout</p>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="requests">
+
+        <div class="dropdown-header" onclick="toggleRequests()">
+            <h3>Appointment Requests</h3>
+            <span id="req-count" class="badge">0</span>
+        </div>
+
+        <div id="requests-list" class="hidden"></div>
+
+    </div>
+
+    <!-- CALENDAR HEADER -->
+    <div class="calendar-header">
+        <button onclick="prevWeek()">←</button>
+        <h2 id="week-label"></h2>
+        <button onclick="nextWeek()">→</button>
+    </div>
+
+    <!-- CALENDAR GRID -->
+    <div class="calendar-container">
+        <div id="calendar" class="calendar"></div>
+
+        <!-- POPUP -->
+        <div id="popup" class="popup hidden">
+
+            <div class="popup-header">
+
+                <!-- LEFT SIDE -->
+                <div class="popup-left">
+                    <div id="owner-actions">
+                        <button title="Edit Privacy">🙈</button>
+                        <button title="Invite URL">🔗</button>
+                    </div>
+                </div>
+
+                <!-- RIGHT SIDE -->
+                <div class="popup-right">
+                    <button title="Edit">✏️</button>
+                    <button title="Delete">🗑</button>
+
+                    <button onclick="closePopup()">✕</button>
+                </div>
+
+            </div>
+
+            <h3 id="popup-title"></h3>
+            <p id="popup-time"></p>
+            <div id="popup-people"></div>
+
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+
+</html>
