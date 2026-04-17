@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  font-family: Arial;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
   background: #f5f5f5;
 }
 
@@ -8,125 +8,186 @@ body {
 .navbar {
   display: flex;
   justify-content: space-between;
-  padding: 10px;
-  background: rgb(209, 23, 23);
+  align-items: center;
+  padding: 6px 3px;
+  background: #cf4037;
   border-bottom: 1px solid #ddd;
 }
 
-.center button {
-  background: #ffffff;
-  color: rgb(0, 0, 0);
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: none;
-  cursor: pointer;
+.logo {
+  width: 48px;
+  background-color: white;
+  border-radius: 50px;
+  height: auto;
 }
 
 .left {
+  font-weight: bold;
+  font-size: larger;
+  letter-spacing: 0.5px;
   color: white;
-  padding: 8px 16px;
+  align-items: center;
+  display: flex;
+  padding: 4px 6px;
+  gap: 8px;
+}
+
+.left button {
+  background: transparent;
+  color: #1F1F1F;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  padding: 7px;
+  margin-left: 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.left button:hover {
+  background-color: #dddddd71;
 }
 
 .right {
   display: flex;
+  padding: 4px 6px;
   gap: 10px;
   align-items: center;
 }
 
+.home {
+  width: 40px;
+}
+
+.right button {
+  background-color: transparent;
+  border: none;
+  cursor: pointer
+}
+
+.right button:hover {
+  background-color: #e299947e;
+  border-radius: 50px;
+}
+
 .avatar {
-  background: #3b82f6;
+  background: #4285F4;
   color: white;
   border-radius: 50%;
-  padding: 8px;
+  width: 36px;
+  height: 36px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .dropdown {
   position: absolute;
   right: 10px;
-  top: 50px;
+  top: 79px;
   background: white;
-  border: 1px solid #ccc;
+  border: 1px solid #eee;
+  border-radius: 6px;
   padding: 10px;
-  cursor: pointer;
-}
-
-.hidden {
-  display: none;
-}
-
-/* REQUESTS */
-.requests {
-  margin: 10px;
-  background: white;
-  padding: 10px;
-  border-radius: 8px;
-}
-
-.dropdown-header {
-  padding-bottom: 10px;
+  z-index: 10;
   cursor: pointer;
 }
 
 
 /* CALENDAR */
 .day-header {
+  color: #1F1F1F;
   font-weight: bold;
   text-align: center;
   padding: 5px;
   padding-top: 10px;
-  border-bottom: 1px solid #ddd;
+  border-left: 1px solid #eee;
+  border-right: 1px solid #eee;
+  border-bottom: 1px solid #eee;
   background: #fafafa;
 }
 
 .calendar-header {
+  color: #1F1F1F;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 20px;
-  margin: 10px;
+  margin: 20px;
+}
+
+.calendar-header button{
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.arrow {
+  width: 30px;
 }
 
 .calendar-container {
   position: relative;
   width: 80%;
-  margin: auto;
+  max-width: 1400px;
+  border: 2px solid #eee;
+  border-radius: 8px;
+  margin: 20px auto;
+  display: flex;
+  justify-content: center;
+  height: 650px;
+  overflow-y: scroll;
 }
 
 .calendar {
   display: grid;
   grid-template-columns: 80px repeat(7, 1fr);
-  grid-template-rows: 40px repeat(10, 60px);
-  border: 1px solid #ccc;
-  background: white;
+  grid-template-rows: 40px repeat(12, 60px);
+  background: #ffffff;
   width: 100%;
   max-width: 1400px;
-  margin: 20px auto;
-  border-radius: 8px;
-  overflow: hidden;
+  margin: 0;
+  overflow: visible;
+  min-height: max-content;
+  align-self: flex-start;
+}
+
+.cell {
+  border: 1px solid #eee;
+  background: white;
+  position: relative;
 }
 
 /* TIME LABELS */
 .time {
+  color: #1F1F1F;
+  font-weight: bold;
   text-align: center;
   background-color: #fafafa;
+  border-top: 1px solid #eee;
   border-bottom: 1px solid #eee;
-  font-size: 12px;
+  font-size: 15px;
   padding: 5px;
 }
 
 /* EVENTS */
 .event {
-  background: #3b82f6;
+  font-weight: bold;
+  background: #4285F4;
   color: white;
   padding: 5px;
+  box-sizing: border-box;
   border-radius: 6px;
   cursor: pointer;
 }
 
+
 /* POPUP */
 .popup {
-  position: absolute;
+  position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -162,20 +223,6 @@ body {
   align-items: center;
 }
 
-.popup-actions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 15px;
-}
-
-.popup-actions button {
-  border: none;
-  background: #f3f4f6;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
 #popup-people {
   margin-top: 15px;
 }
@@ -194,50 +241,67 @@ body {
   font-size: 14px;
 }
 
-.mail-btn:hover {
-  opacity: 0.7;
-}
-
 .person button {
   background: none;
   border: none;
   cursor: pointer;
 }
 
+.export-btn {
+  background: #4285F4;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: white;
+}
+
+.export-btn:hover {
+  background-color: #3e75ce;
+}
+
 /*REQUEST LIST*/
+
+.requests {
+  margin: 10px;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.dropdown-header h3{
+  margin: 5px;
+  color: #1F1F1F;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none;
+}
+
 .request-card {
+  margin-top: 10px;
   display: flex;
   justify-content: space-between;
-  padding: 15px;
   border-top: 1px solid #eee;
 }
 
 .request-left h4 {
-  margin: 0;
+  color: #1F1F1F;
+  font-size: 16px;
+  margin: 5px;
 }
 
 .request-left p {
-  margin: 2px 0;
-  font-size: 14px;
+  margin: 5px;
+  font-size: 15px;
   color: #555;
 }
 
 .name {
-  font-weight: 500;
-}
-
-.email {
-  color: #777;
-  font-size: 13px;
-}
-
-.time {
-  margin-top: 5px;
-}
-
-.requested {
-  font-size: 12px;
-  color: #888;
+  font-weight: bold;
+  font-size: 15px;
 }
 
 /* Buttons */
@@ -248,7 +312,7 @@ body {
 }
 
 .approve {
-  background: #111827;
+  background: #4285F4;
   color: white;
   border: none;
   padding: 6px 12px;
@@ -262,4 +326,11 @@ body {
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
+}
+
+/*EVERY BUTTON EVER*/
+
+ .arrow:hover, .action-btn:hover, 
+.mail-btn:hover, .dropdown-header h3:hover {
+  opacity: 0.7;
 }

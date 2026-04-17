@@ -10,17 +10,20 @@
 
     <!-- NAVBAR -->
     <nav class="navbar">
-        <div class="left">📅 MeetMe McGill</div>
-
-        <div class="center">
-            <button onclick="alert('Booking flow')">Book Appointment (can be replaced with search bar instead)</button>
+        <div class="left">
+            <img src="assets/mcgillbird.svg" class="logo"> MeetMe McGill
+            <button onclick="alert('Booking flow')">Book Appointment</button>
         </div>
 
         <div class="right">
-            <button>🏠</button>
+            <button><img src="assets/home.svg" class="home" href="dashboard.html"></button>
 
             <div class="profile" onclick="toggleDropdown()">
-                <div class="avatar">SC</div>
+                <div class="avatar" id="avatar-display">
+                    <img id="avatar-img" src="" alt=""
+                        style="display:none; width:100%; height:100%; border-radius:50%; object-fit:cover;">
+                    <span id="avatar-initials">SC</span>
+                </div>
                 <div id="dropdown" class="dropdown hidden">
                     <p>Settings</p>
                     <p>Help</p>
@@ -33,8 +36,9 @@
     <div class="requests">
 
         <div class="dropdown-header" onclick="toggleRequests()">
-            <h3>Appointment Requests</h3>
-            <span id="req-count" class="badge">0</span>
+            <h3>
+                Appointment Requests: <span id="req-count" class="badge">0</span>
+            </h3>
         </div>
 
         <div id="requests-list" class="hidden"></div>
@@ -43,9 +47,13 @@
 
     <!-- CALENDAR HEADER -->
     <div class="calendar-header">
-        <button onclick="prevWeek()">←</button>
+        <button onclick="prevWeek()">
+            <img src="assets/arrow_left.svg" class="arrow">
+        </button>
         <h2 id="week-label"></h2>
-        <button onclick="nextWeek()">→</button>
+        <button onclick="nextWeek()">
+            <img src="assets/arrow_right.svg" class="arrow">
+        </button>
     </div>
 
     <!-- CALENDAR GRID -->
@@ -60,17 +68,27 @@
                 <!-- LEFT SIDE -->
                 <div class="popup-left">
                     <div id="owner-actions">
-                        <button title="Edit Privacy">🙈</button>
-                        <button title="Invite URL">🔗</button>
+                        <button class="action-btn" title="Edit Privacy">
+                            <img src="assets/visible.svg" class="popupImg">
+                        </button>
+                        <button class="action-btn" title="Invite URL">
+                            <img src="assets/link.svg" class="popupImg">
+                        </button>
                     </div>
                 </div>
 
                 <!-- RIGHT SIDE -->
                 <div class="popup-right">
-                    <button title="Edit">✏️</button>
-                    <button title="Delete">🗑</button>
+                    <button class="action-btn" title="Edit">
+                        <img src="assets/edit.svg" class="popupImg">
+                    </button>
+                    <button class="action-btn" title="Delete">
+                        <img src="assets/delete.svg" class="popupImg">
+                    </button>
 
-                    <button onclick="closePopup()">✕</button>
+                    <button class="action-btn" onclick="closePopup()">
+                        <img src="assets/close.svg" class="popupImg">
+                    </button>
                 </div>
 
             </div>
@@ -78,6 +96,12 @@
             <h3 id="popup-title"></h3>
             <p id="popup-time"></p>
             <div id="popup-people"></div>
+
+            <div id="popup-export" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
+                <span style="font-size: 15px; margin: 5px;">Export to:</span>
+                <button class="export-btn google-btn" onclick="exportToGoogle()">Google Calendar</button>
+                <button class="export-btn outlook-btn" onclick="exportToOutlook()">Outlook Calendar</button>
+            </div>
 
         </div>
     </div>
