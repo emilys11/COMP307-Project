@@ -38,10 +38,16 @@ app.post("/register", async (req, res) => {
 
     const hashed = await bcrypt.hash(password, 10);
 
+    //get type: is the user a user or owner?
+    let type = "user";
+    if (email.endsWith("@mcgill.ca")){
+        type = "owner";
+    }
+
     //inserting user into users table in db
     con.query(
-        "INSERT INTO Users (id,email, password) VALUES (?,?,?)",
-        [id,email, hashed],
+        "INSERT INTO Users (id,email, password,type) VALUES (?,?,?,?)",
+        [id,email, hashed,type],
         (err) => {
             if (err) {
             console.log("DB ERROR:", err);
