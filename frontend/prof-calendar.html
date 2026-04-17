@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Professor Calendar</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div style="
+    background: rgb(209, 23, 23);
+    color: white;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  ">
+    <a href="owners.html" style="text-decoration: none;">
+      <button style="
+        background: white;
+        color: rgb(209, 23, 23);
+        border: none;
+        padding: 6px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+      ">
+        ← Back
+      </button>
+    </a>
+
+    <h2 id="profName" style="margin: 0;">Professor Calendar</h2>
+
+    <div style="width: 60px;"></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="calendar-container">
+    <div id="calendar" class="calendar"></div>
+  </div>
+
+  <script src="prof-calendar.js"></script>
+</body>
+</html>
