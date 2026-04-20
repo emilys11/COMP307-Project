@@ -11,7 +11,7 @@ let currentDate = new Date();
 const events = [
     {
         title: "Team Meeting",
-        date: "2026-04-14",
+        date: "2026-04-20",
         start: "9:00",
         end: "9:30",
         owner: {
@@ -330,7 +330,7 @@ const requests = [
         title: "Strategy Discussion",
         name: "Alex Johnson",
         email: "alex.j@example.com",
-        date: "Tue, Apr 14",
+        date: "Tue, Apr 21",
         time: "9:30 - 11:30",
         requestedAt: "Apr 6 at 14:32"
     },
@@ -338,7 +338,7 @@ const requests = [
         title: "Code Review Session",
         name: "Emily Davis",
         email: "emily.d@example.com",
-        date: "Wed, Apr 15",
+        date: "Wed, Apr 22",
         time: "15:00 - 16:00",
         requestedAt: "Apr 7 at 09:15"
     }

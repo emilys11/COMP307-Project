@@ -1,3 +1,9 @@
+@media (-webkit-min-device-pixel-ratio: 1.5) {
+    :root {
+        zoom: 0.666;
+    }
+}
+
 body {
   margin: 0;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -24,6 +30,7 @@ body {
 .left {
   font-weight: bold;
   font-size: larger;
+  /*font-size: 1.25rem;*/
   letter-spacing: 0.5px;
   color: white;
   align-items: center;
@@ -133,12 +140,13 @@ body {
   position: relative;
   width: 80%;
   max-width: 1400px;
+  height: auto;
+  max-height: calc(100vh - 280px);
   border: 2px solid #eee;
   border-radius: 8px;
   margin: 20px auto;
   display: flex;
   justify-content: center;
-  height: 650px;
   overflow-y: scroll;
 }
 
@@ -151,7 +159,7 @@ body {
   max-width: 1400px;
   margin: 0;
   overflow: visible;
-  min-height: max-content;
+  /*min-height: max-content;*/
   align-self: flex-start;
 }
 
