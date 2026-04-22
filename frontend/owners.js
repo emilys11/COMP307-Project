@@ -1,29 +1,27 @@
-const owners = [
-  {
-    id: 1,
-    name: "Joseph Vybihal",
-    email: "joseph.vybihal@mcgill.ca",
-    slots: ["Monday 10:00", "Tuesday 14:00"]
-  },
-  {
-    id: 2,
-    name: "Giulia Alberini",
-    email: "giulia.alberini@mcgill.ca",
-    slots: ["Wednesday 09:00", "Thursday 13:00"]
-  },
-  {
-    id: 3,
-    name: "Mona Elsaadawy",
-    email: "mona.elsaadawy@mcgill.ca",
-    slots: ["Friday 11:00"]
-  }
-];
-
+let owners = [];
 const container = document.getElementById("ownersList");
 
-function renderOwners(list) {
-  const container = document.getElementById("ownersList");
-  container.innerHTML = "";
+function loadOwners() {
+  fetch("/profs")
+    .then(res => res.json())
+    .then(data => {
+      console.log("Fetched owners:", data);
+      owners = data.map(prof => ({
+        id: prof.id,
+        name: prof.email.split("@")[0],
+        email: prof.email,
+        slots: []
+      }));
+
+      renderOwners(owners);
+    })
+    .catch(err => {
+      console.error("Error fetching profs:", err);
+    });
+}
+
+  function renderOwners(list) {
+    container.innerHTML = "";
 
   list.forEach(owner => {
     const box = document.createElement("div");
@@ -96,7 +94,7 @@ function renderOwners(list) {
   });
 }
 
-renderOwners(owners);
+loadOwners();
 
 const searchInput = document.getElementById("searchInput");
 
