@@ -25,26 +25,14 @@ function loadOwners() {
 
   list.forEach(owner => {
     const box = document.createElement("div");
-    box.style.background = "white";
-    box.style.margin = "15px";
-    box.style.padding = "15px";
-    box.style.borderRadius = "12px";
-    box.style.boxShadow = "0 4px 10px rgba(0,0,0,0.1)";
+    box.className = "owner-card";
 
     const header = document.createElement("div");
-    header.style.display = "flex";
-    header.style.alignItems = "center";
-    header.style.gap = "10px";
-    header.style.cursor = "pointer";
+    header.className = "owner-header";
 
     const toggleBtn = document.createElement("button");
     toggleBtn.textContent = "+";
-    toggleBtn.style.border = "none";
-    toggleBtn.style.background = "#3b82f6";
-    toggleBtn.style.color = "white";
-    toggleBtn.style.borderRadius = "6px";
-    toggleBtn.style.padding = "4px 10px";
-    toggleBtn.style.cursor = "pointer";
+    toggleBtn.className = "toggle-btn";
 
     const title = document.createElement("span");
     title.textContent = `${owner.name} (${owner.email})`;
@@ -53,9 +41,10 @@ function loadOwners() {
     header.appendChild(title);
 
     const slotsDiv = document.createElement("div");
-    slotsDiv.style.display = "none";
-    slotsDiv.style.marginTop = "10px";
-
+    slotsDiv.className = "owner-actions";
+    const slotsDiv = document.createElement("div");
+    slotsDiv.className = "owner-actions";
+    slotsDiv.style.display = "none"; 
     // EMAIL BUTTON
     const emailBtn = document.createElement("button");
     emailBtn.textContent = "✉️ Send Email";

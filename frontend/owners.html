@@ -3,63 +3,28 @@
 <head>
   <title>Select Owner</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="owners.css">
 </head>
 <body>
 
-    <div style="
-  background: rgb(209, 23, 23);
-  color: white;
-  padding: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-">
-  
-  <a href="dashboard.html" style="text-decoration: none;">
-    <button style="
-      background: white;
-      color: rgb(209, 23, 23);
-      border: none;
-      padding: 6px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: bold;
-    ">
-      ← Back
-    </button>
+<div class="header">
+  <a href="dashboard.html">
+    <button class="back-btn">← Back</button>
   </a>
 
-  <h2 style="margin: 0;">Select a Professor</h2>
+  <h2>Select a Professor</h2>
 
   <div style="width: 60px;"></div>
-
 </div>
 
-<div style="
-  display: flex;
-  align-items: center;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  padding: 8px;
-  background: white;
-">
-
-  <span class="material-icons" style="margin-right: 8px; color: #888;">
-    search
-  </span>
-
+<div class="search-bar">
+  <span class="material-icons">search</span>
   <input 
     type="text" 
     id="searchInput" 
     placeholder="Search professor by name..."
-    style="
-      border: none;
-      outline: none;
-      width: 100%;
-      font-size: 14px;
-    "
   />
-
 </div>
 
   <div id="ownersList"></div>
