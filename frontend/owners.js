@@ -42,9 +42,7 @@ function loadOwners() {
 
     const slotsDiv = document.createElement("div");
     slotsDiv.className = "owner-actions";
-    const slotsDiv = document.createElement("div");
-    slotsDiv.className = "owner-actions";
-    slotsDiv.style.display = "none"; 
+    slotsDiv.style.display = "none";
     // EMAIL BUTTON
     const emailBtn = document.createElement("button");
     emailBtn.textContent = "✉️ Send Email";
