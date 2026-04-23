@@ -1,52 +1,38 @@
-const owners = [
-  {
-    id: 1,
-    name: "Joseph Vybihal",
-    email: "joseph.vybihal@mcgill.ca",
-    slots: ["Monday 10:00", "Tuesday 14:00"]
-  },
-  {
-    id: 2,
-    name: "Giulia Alberini",
-    email: "giulia.alberini@mcgill.ca",
-    slots: ["Wednesday 09:00", "Thursday 13:00"]
-  },
-  {
-    id: 3,
-    name: "Mona Elsaadawy",
-    email: "mona.elsaadawy@mcgill.ca",
-    slots: ["Friday 11:00"]
-  }
-];
-
+let owners = [];
 const container = document.getElementById("ownersList");
 
-function renderOwners(list) {
-  const container = document.getElementById("ownersList");
-  container.innerHTML = "";
+function loadOwners() {
+  fetch("/profs")
+    .then(res => res.json())
+    .then(data => {
+      console.log("Fetched owners:", data);
+      owners = data.map(prof => ({
+        id: prof.id,
+        name: prof.email.split("@")[0],
+        email: prof.email,
+        slots: []
+      }));
+
+      renderOwners(owners);
+    })
+    .catch(err => {
+      console.error("Error fetching profs:", err);
+    });
+}
+
+  function renderOwners(list) {
+    container.innerHTML = "";
 
   list.forEach(owner => {
     const box = document.createElement("div");
-    box.style.background = "white";
-    box.style.margin = "15px";
-    box.style.padding = "15px";
-    box.style.borderRadius = "12px";
-    box.style.boxShadow = "0 4px 10px rgba(0,0,0,0.1)";
+    box.className = "owner-card";
 
     const header = document.createElement("div");
-    header.style.display = "flex";
-    header.style.alignItems = "center";
-    header.style.gap = "10px";
-    header.style.cursor = "pointer";
+    header.className = "owner-header";
 
     const toggleBtn = document.createElement("button");
     toggleBtn.textContent = "+";
-    toggleBtn.style.border = "none";
-    toggleBtn.style.background = "#3b82f6";
-    toggleBtn.style.color = "white";
-    toggleBtn.style.borderRadius = "6px";
-    toggleBtn.style.padding = "4px 10px";
-    toggleBtn.style.cursor = "pointer";
+    toggleBtn.className = "toggle-btn";
 
     const title = document.createElement("span");
     title.textContent = `${owner.name} (${owner.email})`;
@@ -55,9 +41,8 @@ function renderOwners(list) {
     header.appendChild(title);
 
     const slotsDiv = document.createElement("div");
+    slotsDiv.className = "owner-actions";
     slotsDiv.style.display = "none";
-    slotsDiv.style.marginTop = "10px";
-
     // EMAIL BUTTON
     const emailBtn = document.createElement("button");
     emailBtn.textContent = "✉️ Send Email";
@@ -96,7 +81,7 @@ function renderOwners(list) {
   });
 }
 
-renderOwners(owners);
+loadOwners();
 
 const searchInput = document.getElementById("searchInput");
 

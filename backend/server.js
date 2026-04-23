@@ -83,6 +83,20 @@ app.post("/login", (req, res) => {
     );
 });
 
+app.get("/profs", (req, res) => {
+    con.query(
+        "SELECT id, email FROM Users WHERE type = 'owner'",
+        (err, results) => {
+            if (err) {
+                console.log("DB ERROR:", err);
+                return res.status(500).json({ error: "database error" });
+            }
+
+            res.json(results);
+        }
+    );
+});
+
 
 //send to index.html(login page)
 app.get("/", (req, res) => {
