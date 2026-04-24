@@ -1,14 +1,22 @@
 let currentUser = {
     role: "owner", // change to "user" to test
     name: "Sabrina Carpenter",
-    email: "SC@example.com"
+    email: "SC@example.com",
+    id: "260000000"
 };
 
-let currentDate = new Date();
+/*let currentUser = {
+    role: "user", // change to "user" to test
+    name: "Alex Johnson",
+    email: "alex@example.com",
+    id: "260000001"
+};*/
 
+let currentDate = new Date();
+let events = [];
 
 // MOCK EVENTS
-const events = [
+/*const events = [
     {
         title: "Team Meeting",
         date: "2026-04-20",
@@ -23,17 +31,19 @@ const events = [
             { name: "Emily Davis", email: "emily@example.com" }
         ]
     }
-];
+];*/
 
 
 // INIT 
 function init() {
     loadAvatar();
     updateWeekLabel();
-    renderCalendar();
+    loadEvents();
+    /*renderCalendar();*/
 
     if (currentUser.role === "owner") {
         renderRequests();
+        document.getElementById("create-slot-btn").style.display = "inline-block";
     } else {
         const req = document.querySelector(".requests");
         if (req) req.remove();
@@ -47,7 +57,7 @@ function getStartOfWeek(date) {
     const day = d.getDay(); // 0 = Sunday
 
     d.setDate(d.getDate() - day);
-    d.setHours(0, 0, 0, 0);  // add this
+    d.setHours(0, 0, 0, 0);
     return d;
 }
 
@@ -64,6 +74,47 @@ function loadAvatar() {
     }
 }
 
+// LOAD EVENTS FROM BACKEND
+async function loadEvents() {
+    try {
+        const endpoint = currentUser.role === "owner"
+            ? `/api/bookings/owner/${currentUser.id}`
+            : `/api/bookings/user/${currentUser.id}`;
+
+        const response = await fetch(endpoint);
+        const data = await response.json();
+
+        events = data.map(b => ({
+            title: b.title,
+            date: b.date.split("T")[0],
+            start: b.start_time.substring(0, 5),
+            end: b.end_time.substring(0, 5),
+            isAvailable: b.is_available, // only relevant for owner slots
+            owner: { name: b.owner_name || "", email: b.owner_email || "" },
+            members: b.members || []
+        }));
+
+    } catch (err) {
+        console.error("Failed to load events, using mock data:", err);
+        // fallback mock data while backend is not done
+        events = [
+            {
+                title: "Team Meeting",
+                date: "2026-04-20",
+                start: "9:00",
+                end: "9:30",
+                type: 2,
+                owner: { name: "Sabrina Carpenter", email: "SC@example.com" },
+                members: [
+                    { name: "Alex Johnson", email: "alex@example.com" },
+                    { name: "Emily Davis", email: "emily@example.com" }
+                ]
+            }
+        ];
+    } finally {
+        renderCalendar(); // always render 
+    }
+}
 
 // CALENDAR 
 function renderCalendar() {
@@ -145,9 +196,14 @@ function renderCalendar() {
 
 
     // EVENTS
-    events.forEach(e => {
-        const eventDate = new Date(e.date + "T00:00:00");
+    const visibleEvents = currentUser.role === "owner"
+        ? events
+        : events.filter(e =>
+            e.members && e.members.some(m => m.email === currentUser.email)
+        );
 
+    visibleEvents.forEach(e => {
+        const eventDate = new Date(e.date + "T00:00:00");
         const diffDays = Math.floor(
             (eventDate - weekStart) / (1000 * 60 * 60 * 24)
         );
@@ -186,7 +242,7 @@ function renderCalendar() {
         el.style.right = "0px";
         el.style.zIndex = 2;
 
-        el.onclick = () => openPopup(e);
+        el.onclick = () => openBookingPopup(e);
 
         cell.appendChild(el);
     });
@@ -197,7 +253,7 @@ let currentEvent = null;
 
 
 // POPUP
-function openPopup(e) {
+function openBookingPopup(e) {
     currentEvent = e;
 
     document.querySelector(".calendar-container").style.overflowY = "hidden";
@@ -257,8 +313,63 @@ function openPopup(e) {
 
 function closePopup() {
     document.querySelector(".calendar-container").style.overflowY = "scroll";
-
     document.getElementById("popup").classList.add("hidden");
+}
+
+
+function deleteBooking() {
+    const e = currentEvent;
+    if (!e) return;
+
+    const isOwner = currentUser.role === "owner";
+
+    const index = events.findIndex(ev =>
+        ev.title === e.title &&
+        ev.date === e.date &&
+        ev.start === e.start
+    );
+    console.log("index found:", index, "events array:", events, "current event:", e);
+
+    if (isOwner) {
+        if (!confirm(`Delete "${e.title}"? Any users who reserved this slot will be notified.`)) return;
+
+        if (e.members && e.members.length > 0) {
+            e.members.forEach(m => {
+                const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
+                const body = encodeURIComponent(
+                    `Hi ${m.name},\n\nYour booking "${e.title}" on ${e.date} from ${e.start} to ${e.end} has been cancelled by the owner.\n\nPlease visit MeetMe McGill to book a new slot.\n\nMeetMe McGill`
+                );
+                window.open(`mailto:${m.email}?subject=${subject}&body=${body}`);
+            });
+        }
+
+        if (index > -1) events.splice(index, 1);
+
+    } else {
+        if (!confirm(`Cancel your booking "${e.title}"? The owner will be notified.`)) return;
+
+        if (index > -1) {
+            if (e.type === 1) {
+                events.splice(index, 1);
+            } else if (e.type === 2) {
+                events[index].members = events[index].members.filter(m => m.email !== currentUser.email);
+                if (events[index].members.length === 0) events.splice(index, 1);
+            } else if (e.type === 3) {
+                events[index].members = events[index].members.filter(m => m.email !== currentUser.email);
+                if (events[index].members.length === 0) events.splice(index, 1);
+            }
+        }
+
+        const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
+        const bodyText = e.type === 1
+            ? `Hi ${e.owner.name},\n\n${currentUser.name} has cancelled their request-based booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nMeetMe McGill`
+            : `Hi ${e.owner.name},\n\n${currentUser.name} has cancelled their booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nThe slot is now available again.\n\nMeetMe McGill`;
+        const body = encodeURIComponent(bodyText);
+        window.open(`mailto:${e.owner.email}?subject=${subject}&body=${body}`);
+    }
+
+    closePopup();
+    renderCalendar();
 }
 
 
@@ -385,7 +496,7 @@ function renderRequests() {
 }
 
 function parseRequestDate(dateStr) {
-    // "Tue, Apr 14" → ["Tue", "Apr 14"]
+    // "Tue, Apr 14" > ["Tue", "Apr 14"]
     const parts = dateStr.split(", ")[1]; // "Apr 14"
 
     const [monthStr, day] = parts.split(" ");
@@ -404,11 +515,15 @@ function parseRequestDate(dateStr) {
     return date.toISOString().split("T")[0];
 }
 
-
 function approveRequest(index) {
     const r = requests[index];
-
     const [start, end] = r.time.split(" - ");
+
+    if (!isValidTimeRange(start, end)) {
+        alert("This booking is outside the allowed 8:00 - 20:00 time range.");
+        return;
+    }
+
     const parsedDate = parseRequestDate(r.date);
 
     events.push({
@@ -435,12 +550,87 @@ function approveRequest(index) {
     renderCalendar();
 }
 
+function isValidTimeRange(start, end) {
+    const [sh, sm] = start.split(":").map(Number);
+    const [eh, em] = end.split(":").map(Number);
+    const startMin = sh * 60 + sm;
+    const endMin = eh * 60 + em;
+
+    if (startMin < 8 * 60) return false;   // before 8:00
+    if (endMin > 20 * 60) return false;    // after 20:00
+    if (startMin >= endMin) return false;  // end before start
+
+    return true;
+}
+
 function rejectRequest(index) {
-    alert("Rejected " + requests[index].title);
+    if (!confirm(`Reject "${requests[index].title}" from ${requests[index].name}?`)) return;
     requests.splice(index, 1);
     renderRequests();
 }
 
+function openCreateSlot() {
+    // clear previous values
+    document.getElementById("slot-title").value = "";
+    document.getElementById("slot-date").value = "";
+    document.getElementById("slot-start").value = "";
+    document.getElementById("slot-end").value = "";
+    document.getElementById("create-slot-error").style.display = "none";
+    document.querySelector('input[name="slot-type"][value="2"]').checked = true;
+
+    // center + show popup
+    const calContainer = document.querySelector(".calendar-container");
+    const rect = calContainer.getBoundingClientRect();
+    const popup = document.getElementById("create-slot-popup");
+    popup.style.left = (rect.left + rect.width / 2) + "px";
+    popup.style.top = (rect.top + rect.height / 2) + "px";
+    popup.style.transform = "translate(-50%, -50%)";
+
+    document.querySelector(".calendar-container").style.overflowY = "hidden";
+    popup.classList.remove("hidden");
+}
+
+function closeCreateSlot() {
+    document.querySelector(".calendar-container").style.overflowY = "scroll";
+    document.getElementById("create-slot-popup").classList.add("hidden");
+}
+
+function submitCreateSlot() {
+    const title = document.getElementById("slot-title").value.trim();
+    const date = document.getElementById("slot-date").value;
+    const start = document.getElementById("slot-start").value;
+    const end = document.getElementById("slot-end").value;
+    const type = document.querySelector('input[name="slot-type"]:checked').value;
+    const errorDiv = document.getElementById("create-slot-error");
+
+    // VALIDATE
+    if (!title || !date || !start || !end) {
+        errorDiv.innerText = "Please fill in all fields.";
+        errorDiv.style.display = "block";
+        return;
+    }
+
+    if (!isValidTimeRange(start, end)) {
+        errorDiv.innerText = "Time must be within 8:00 - 20:00 and end must be after start.";
+        errorDiv.style.display = "block";
+        return;
+    }
+
+    // ADD TO CALENDAR
+    events.push({
+        title: title,
+        date: date,
+        start: start,
+        end: end,
+        type: parseInt(type),
+        isAvailable: true,
+        owner: { name: currentUser.name, email: currentUser.email },
+        members: []
+    });
+
+    closeCreateSlot();
+    renderCalendar();
+}
 
 // DROPDOWN
 function toggleDropdown() {

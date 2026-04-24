@@ -14,6 +14,7 @@
         <div class="left">
             <img src="assets/mcgillbird.svg" class="logo"> MeetMe McGill
             <button onclick="alert('Booking flow')">Book Appointment</button>
+            <button id="create-slot-btn" onclick="openCreateSlot()" style="display:none;">Create Slot</button>
         </div>
 
         <div class="right">
@@ -83,7 +84,7 @@
                     <button class="action-btn" title="Edit">
                         <img src="assets/edit.svg" class="popupImg">
                     </button>
-                    <button class="action-btn" title="Delete">
+                    <button class="action-btn" title="Delete" onclick="deleteBooking()">
                         <img src="assets/delete.svg" class="popupImg">
                     </button>
 
@@ -107,6 +108,42 @@
         </div>
     </div>
 
+    <div id="create-slot-popup" class="popup hidden">
+        <div class="popup-header">
+            <h3>Create Slot</h3>
+            <button onclick="closeCreateSlot()">✕</button>
+        </div>
+
+        <div class="create-slot-form">
+            <label>Title</label>
+            <input type="text" id="slot-title" placeholder="e.g. Office Hours">
+
+            <label>Date</label>
+            <input type="date" id="slot-date">
+
+            <label>Start Time</label>
+            <input type="time" id="slot-start" min="08:00" max="20:00">
+
+            <label>End Time</label>
+            <input type="time" id="slot-end" min="08:00" max="20:00">
+
+            <label>Booking Type</label>
+            <div class="slot-type-options">
+                <label>
+                    <input type="radio" name="slot-type" value="2" checked>
+                    Group Meeting
+                </label>
+                <label>
+                    <input type="radio" name="slot-type" value="3">
+                    Office Hours
+                </label>
+            </div>
+
+            <div id="create-slot-error" style="color:red; font-size:13px; display:none;"></div>
+
+            <button class="approve" onclick="submitCreateSlot()">Create</button>
+        </div>
+    </div>
     <script src="dashboard.js"></script>
 </body>
 
