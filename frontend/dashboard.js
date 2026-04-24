@@ -107,7 +107,7 @@ async function loadEvents() {
                 owner: { name: "Sabrina Carpenter", email: "SC@example.com" },
                 members: [
                     { name: "Alex Johnson", email: "alex@example.com" },
-                    { name: "Emily Davis", email: "emily@example.com" }
+                    { name: "Emily Smelyansky", email: "emily.smelyansky@mail.mcgill.ca" }
                 ]
             }
         ];
@@ -447,8 +447,8 @@ const requests = [
     },
     {
         title: "Code Review Session",
-        name: "Emily Davis",
-        email: "emily.d@example.com",
+        name: "Emily Smelyansky",
+        email: "emily.smelyansky@mail.mcgill.ca",
         date: "Wed, Apr 22",
         time: "15:00 - 16:00",
         requestedAt: "Apr 7 at 09:15"
