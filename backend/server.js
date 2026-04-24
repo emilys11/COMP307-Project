@@ -5,6 +5,10 @@ const path = require("path");
 const app = express();
 const bcrypt = require("bcrypt");
 
+const nodemailer = require("nodemailer");
+const{v4:uuidv4} = require("uuid");
+require("dotenv").config();
+
 var con   = mysql.createConnection({
   host: "127.0.0.1",
   port : 3306,
@@ -25,7 +29,16 @@ con.connect(err => {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "../frontend")));
 
-
+//brevo smtp config
+const transporter = nodemailer.createTransport({
+    host:"smtp-relay.brevo.com",
+    port: 587,
+    secure: false,
+    auth:{
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
+    }
+});
 
 //registering
 app.post("/register", async (req, res) => {
@@ -38,6 +51,8 @@ app.post("/register", async (req, res) => {
 
     const hashed = await bcrypt.hash(password, 10);
 
+    const token = uuidv4();
+
     //get type: is the user a user or owner?
     let type = "user";
     if (email.endsWith("@mcgill.ca")){
@@ -47,16 +62,62 @@ app.post("/register", async (req, res) => {
     //inserting user into users table in db
     con.query(
         "INSERT INTO Users (id,email, password,type) VALUES (?,?,?,?)",
-        [id,email, hashed,type],
-        (err) => {
+        [id,email, hashed,type,false,token],
+        async (err) => {
             if (err) {
-            console.log("DB ERROR:", err);
-            return res.json({message:"registration failed"});
+                console.log("DB ERROR:", err);
+                return res.json({message:"registration failed"});
         }
-        res.json({message:"registration success"});
+
+        const link= `${process.env.BASE_URL}/verify/${token}`;
+
+        try {
+            await transporter.sendMail({
+                from: `"MeetMeMcGill" <${process.env.SMTP_USER}>`,
+                to: email,
+                subject: "Verify your email",
+                html: 
+                    `<h1>Welcome to MeetMeMcGill!</h1>
+                    <p>Click below to verify your account:</p>
+                    <a href="${link}">${link}</a>`
+            });
+
+            res.json({message:"Registration success. Check email to verify your account"});
+
+        } catch (err) {
+            console.log("EMAIL ERROR:", err);
+            res.json({message: "email failed to send"});
+        }
+
+        res.json({message:"Registration done successfully!"});
         }
     );
 });
+
+//email verification
+app.get("/verify/:token", (req, res) => {
+    const {token} = req.params;
+
+    con.query(
+        "SELECT * FROM Users WHERE verification_token = ?",
+        [token],
+        (err, results) => {
+            if (results.length === 0) {
+                return res.send("Invalid token");
+            }
+
+            con.query(
+                "UPDATE Users SET verified = TRUE, verification_token = NULL WHERE verification_token = ?",
+                [token],
+                () => {
+                    res.send("Email verified successfully! You can try logging in now");
+                }
+            );
+        }
+    );
+});
+
+
 
 //logging in
 app.post("/login", (req, res) => {

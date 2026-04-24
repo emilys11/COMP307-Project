@@ -66,7 +66,7 @@ if(registerForm){
             alert(data.message);
 
             //redirect to login page if successful
-            if (data.message === "registration success") {
+            if (data.message.includes("success")) {
                 window.location.href = "index.html";
             }
 
