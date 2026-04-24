@@ -61,35 +61,34 @@ app.post("/register", async (req, res) => {
 
     //inserting user into users table in db
     con.query(
-        "INSERT INTO Users (id,email, password,type) VALUES (?,?,?,?)",
+        "INSERT INTO Users (id,email, password,type,verified,verification_token) VALUES (?,?,?,?,?,?)",
         [id,email, hashed,type,false,token],
         async (err) => {
             if (err) {
                 console.log("DB ERROR:", err);
                 return res.json({message:"registration failed"});
-        }
+            }
 
-        const link= `${process.env.BASE_URL}/verify/${token}`;
+            const link= `${process.env.BASE_URL}/verify/${token}`;
 
-        try {
-            await transporter.sendMail({
-                from: `"MeetMeMcGill" <${process.env.SMTP_USER}>`,
-                to: email,
-                subject: "Verify your email",
-                html: 
-                    `<h1>Welcome to MeetMeMcGill!</h1>
-                    <p>Click below to verify your account:</p>
-                    <a href="${link}">${link}</a>`
-            });
+            try {
+                await transporter.sendMail({
+                    from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
+                    to: email,
+                    subject: "Verify your email",
+                    html: 
+                        `<h1>Welcome to MeetMeMcGill!</h1>
+                        <p>Click below to verify your account:</p>
+                        <a href="${link}">${link}</a>`
+                });
 
-            res.json({message:"Registration success. Check email to verify your account"});
+                res.json({message:"Registration success. Check email to verify your account"});
 
-        } catch (err) {
-            console.log("EMAIL ERROR:", err);
-            res.json({message: "email failed to send"});
-        }
+            } catch (err) {
+                console.log("EMAIL ERROR:", err);
+                res.json({message: "email failed to send"});
+            }
 
-        res.json({message:"Registration done successfully!"});
         }
     );
 });
