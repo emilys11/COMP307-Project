@@ -22,7 +22,7 @@ async function loadCurrentUser() {
     }
 
     try {
-        const response = await fetch(/me/${ userId });
+        const response = await fetch(`/me/${userId}`);
         const data = await response.json();
 
         currentUser = {
