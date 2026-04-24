@@ -4,25 +4,28 @@
 <head>
     <title>MeetMe McGill Dashboard</title>
     <link rel="stylesheet" href="dashboard.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 
 <body>
 
     <!-- NAVBAR -->
     <nav class="navbar">
-        <div class="left">📅 MeetMe McGill</div>
-
-        <div class="center">
-            <a href="owners.html">
-                <button>Book Appointment</button>
-            </a>
+        <div class="left">
+            <img src="assets/mcgillbird.svg" class="logo"> MeetMe McGill
+            <button onclick="alert('Booking flow')">Book Appointment</button>
+            <button id="create-slot-btn" onclick="openCreateSlot()" style="display:none;">Create Slot</button>
         </div>
 
         <div class="right">
-            <button>🏠</button>
+            <button><img src="assets/home.svg" class="home" href="dashboard.html"></button>
 
             <div class="profile" onclick="toggleDropdown()">
-                <div class="avatar">SC</div>
+                <div class="avatar" id="avatar-display">
+                    <img id="avatar-img" src="" alt=""
+                        style="display:none; width:100%; height:100%; border-radius:50%; object-fit:cover;">
+                    <span id="avatar-initials">SC</span>
+                </div>
                 <div id="dropdown" class="dropdown hidden">
                     <p>Settings</p>
                     <p>Help</p>
@@ -35,8 +38,9 @@
     <div class="requests">
 
         <div class="dropdown-header" onclick="toggleRequests()">
-            <h3>Appointment Requests</h3>
-            <span id="req-count" class="badge">0</span>
+            <h3>
+                Appointment Requests: <span id="req-count" class="badge">0</span>
+            </h3>
         </div>
 
         <div id="requests-list" class="hidden"></div>
@@ -45,9 +49,13 @@
 
     <!-- CALENDAR HEADER -->
     <div class="calendar-header">
-        <button onclick="prevWeek()">←</button>
+        <button onclick="prevWeek()">
+            <img src="assets/arrow_left.svg" class="arrow">
+        </button>
         <h2 id="week-label"></h2>
-        <button onclick="nextWeek()">→</button>
+        <button onclick="nextWeek()">
+            <img src="assets/arrow_right.svg" class="arrow">
+        </button>
     </div>
 
     <!-- CALENDAR GRID -->
@@ -62,17 +70,27 @@
                 <!-- LEFT SIDE -->
                 <div class="popup-left">
                     <div id="owner-actions">
-                        <button title="Edit Privacy">🙈</button>
-                        <button title="Invite URL">🔗</button>
+                        <button class="action-btn" title="Edit Privacy">
+                            <img src="assets/visible.svg" class="popupImg">
+                        </button>
+                        <button class="action-btn" title="Invite URL">
+                            <img src="assets/link.svg" class="popupImg">
+                        </button>
                     </div>
                 </div>
 
                 <!-- RIGHT SIDE -->
                 <div class="popup-right">
-                    <button title="Edit">✏️</button>
-                    <button title="Delete">🗑</button>
+                    <button class="action-btn" title="Edit">
+                        <img src="assets/edit.svg" class="popupImg">
+                    </button>
+                    <button class="action-btn" title="Delete" onclick="deleteBooking()">
+                        <img src="assets/delete.svg" class="popupImg">
+                    </button>
 
-                    <button onclick="closePopup()">✕</button>
+                    <button class="action-btn" onclick="closePopup()">
+                        <img src="assets/close.svg" class="popupImg">
+                    </button>
                 </div>
 
             </div>
@@ -81,9 +99,51 @@
             <p id="popup-time"></p>
             <div id="popup-people"></div>
 
+            <div id="popup-export" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
+                <span style="font-size: 15px; margin: 5px;">Export to:</span>
+                <button class="export-btn google-btn" onclick="exportToGoogle()">Google Calendar</button>
+                <button class="export-btn outlook-btn" onclick="exportToOutlook()">Outlook Calendar</button>
+            </div>
+
         </div>
     </div>
 
+    <div id="create-slot-popup" class="popup hidden">
+        <div class="popup-header">
+            <h3>Create Slot</h3>
+            <button onclick="closeCreateSlot()">✕</button>
+        </div>
+
+        <div class="create-slot-form">
+            <label>Title</label>
+            <input type="text" id="slot-title" placeholder="e.g. Office Hours">
+
+            <label>Date</label>
+            <input type="date" id="slot-date">
+
+            <label>Start Time</label>
+            <input type="time" id="slot-start" min="08:00" max="20:00">
+
+            <label>End Time</label>
+            <input type="time" id="slot-end" min="08:00" max="20:00">
+
+            <label>Booking Type</label>
+            <div class="slot-type-options">
+                <label>
+                    <input type="radio" name="slot-type" value="2" checked>
+                    Group Meeting
+                </label>
+                <label>
+                    <input type="radio" name="slot-type" value="3">
+                    Office Hours
+                </label>
+            </div>
+
+            <div id="create-slot-error" style="color:red; font-size:13px; display:none;"></div>
+
+            <button class="approve" onclick="submitCreateSlot()">Create</button>
+        </div>
+    </div>
     <script src="dashboard.js"></script>
 </body>
 
