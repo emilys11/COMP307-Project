@@ -311,7 +311,12 @@ app.post("/slots/:id/reject", (req, res) => {
 
 //send to index.html(login page)
 app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "index.html"));
+    res.sendFile(path.join(__dirname, "../frontend/index.html"));
+});
+
+//send to dashboard
+app.get("/dashboard.html", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/dashboard.html"));
 });
 
 //start the server

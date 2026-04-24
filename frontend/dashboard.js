@@ -16,6 +16,8 @@ let currentUser = null;
 
 async function loadCurrentUser() {
     const userId = localStorage.getItem("userId");
+    console.log("userId from localStorage:", userId);
+
     if (!userId) {
         window.location.href = "index.html"; // redirect to login if not logged in
         return;
@@ -23,8 +25,10 @@ async function loadCurrentUser() {
 
     try {
         const response = await fetch(`/me/${userId}`);
+        console.log("response status:", response.status);
         const data = await response.json();
-
+        console.log("user data:", data);
+        
         currentUser = {
             id: data.id,
             email: data.email,
