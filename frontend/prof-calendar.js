@@ -3,30 +3,35 @@ const params = new URLSearchParams(window.location.search);
 const ownerId = params.get("ownerId");
 
 let requests = [];
+let slots = [];
 
-// MOCK DATA (later will come from DB)
-const slots = [
-  { date: "2026-04-13", start: 9, end: 10, status: "available" },
-  { date: "2026-04-14", start: 11, end: 12, status: "booked" },
-  { date: "2026-04-15", start: 14, end: 15, status: "available" }
-];
+function loadSlots() {
+  fetch(`/profs/${ownerId}/slots`)
+    .then(res => res.json())
+    .then(data => {
+      console.log("REAL slots:", data);
 
-const owners = [
-  { id: "1", name: "Joseph Vybihal" },
-  { id: "2", name: "Giulia Alberini" },
-  { id: "3", name: "Mona Elsaadawy" }
-];
+      slots = data.map(slot => ({
+        date: slot.date.split("T")[0],
+        start: parseInt(slot.start_time.split(":")[0]),
+        end: parseInt(slot.end_time.split(":")[0]),
+        status: slot.status,
+        id: slot.id
+      }));
 
-const currentOwner = owners.find(o => o.id === ownerId);
+      renderCalendar();
+    })
+    .catch(err => {
+      console.error("Error loading slots:", err);
+    });
+}
 
 let currentDate = new Date();
 
 // INIT
 function init() {
-  renderCalendar();
-  if (currentOwner) {
-    document.getElementById("profName").innerText = currentOwner.name + "'s Calendar";
-}
+  document.getElementById("profName").innerText = "Professor Calendar";
+  loadSlots();
 }
 
 document.addEventListener("DOMContentLoaded", init);
@@ -47,10 +52,8 @@ function renderCalendar() {
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const weekStart = getStartOfWeek(currentDate);
 
-  // empty corner
   cal.appendChild(document.createElement("div"));
 
-  // day headers
   for (let d = 0; d < 7; d++) {
     const day = document.createElement("div");
     day.className = "day-header";
@@ -65,7 +68,6 @@ function renderCalendar() {
     cal.appendChild(day);
   }
 
-  // time labels
   for (let i = 0; i < 10; i++) {
     const time = document.createElement("div");
     time.className = "time";
@@ -77,7 +79,6 @@ function renderCalendar() {
     cal.appendChild(time);
   }
 
-  // grid cells
   for (let d = 0; d < 7; d++) {
     for (let i = 0; i < 10; i++) {
       const cell = document.createElement("div");
@@ -90,9 +91,9 @@ function renderCalendar() {
     }
   }
 
-  // ADD SLOTS
   slots.forEach(slot => {
-    const eventDate = new Date(slot.date);
+    const [year, month, day] = slot.date.split("-");
+    const eventDate = new Date(year, month - 1, day);
 
     const diffDays = Math.floor(
       (eventDate - weekStart) / (1000 * 60 * 60 * 24)
@@ -105,43 +106,24 @@ function renderCalendar() {
 
     el.innerText = `${slot.start}:00`;
 
-    // COLOR BASED ON STATUS
-    const isRequested = requests.some(
-        r => r.date === slot.date && r.start === slot.start
-        );
+    el.style.background =
+      slot.status === "available" ? "#3b82f6" : "#ef4444";
 
-        if (isRequested) {
-        el.style.background = "#969da0"; // already requested
-        el.innerText = `${slot.start}:00 (Requested)`;
-        } else if (slot.status === "available") {
-        el.style.background = "#3b82f6"; // available
-        } else {
-        el.style.background = "#ef4444"; // booked (unavailable)
-        }
+el.onclick = () => {
+  if (slot.status !== "available") return;
+
+  fetch(`/slots/${slot.id}/request`, {
+    method: "POST"
+  })
+  .then(res => res.json())
+  .then(() => {
+    alert("Request sent!");
+    loadSlots(); // refresh
+  });
+};
 
     el.style.gridColumn = diffDays + 2;
     el.style.gridRow = (slot.start - 8 + 2) + " / " + (slot.end - 8 + 2);
-
-el.onclick = () => {
-  const isRequested = requests.some(
-    r => r.date === slot.date && r.start === slot.start
-  );
-
-  if (isRequested) {
-    // cancel request
-    requests = requests.filter(
-      r => !(r.date === slot.date && r.start === slot.start)
-    );
-  } else if (slot.status === "available") {
-    // create request
-    requests.push({
-      date: slot.date,
-      start: slot.start
-    });
-  }
-
-  renderCalendar();
-};
 
     cal.appendChild(el);
   });

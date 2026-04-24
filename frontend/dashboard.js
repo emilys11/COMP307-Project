@@ -192,58 +192,65 @@ function updateWeekLabel() {
         `${start.toDateString()} - ${end.toDateString()}`;
 }
 
-// MOCK REQUESTS 
-const requests = [
-    {
-        title: "Strategy Discussion",
-        name: "Alex Johnson",
-        email: "alex.j@example.com",
-        date: "Tue, Apr 14",
-        time: "10:00 - 11:00",
-        requestedAt: "Apr 6 at 14:32"
-    },
-    {
-        title: "Code Review Session",
-        name: "Emily Davis",
-        email: "emily.d@example.com",
-        date: "Wed, Apr 15",
-        time: "15:00 - 16:00",
-        requestedAt: "Apr 7 at 09:15"
-    }
-];
 
 function toggleRequests() {
     document.getElementById("requests-list").classList.toggle("hidden");
 }
 
 function renderRequests() {
-    const container = document.getElementById("requests-list");
-    container.innerHTML = "";
+  const ownerId = "123456789";
 
-    requests.forEach((r, index) => {
+  fetch(`/owner/${ownerId}/requests`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById("requests-list");
+      container.innerHTML = "";
+
+      data.forEach(slot => {
         const div = document.createElement("div");
         div.className = "request-card";
 
         div.innerHTML = `
-      <div class="request-left">
-        <h4>${r.title}</h4>
-        <p class="name">${r.name}</p>
-        <p class="email">${r.email}</p>
-        <p>${r.date} • ${r.time}</p>
-        <p class="requested">Requested ${r.requestedAt}</p>
-      </div>
+          <div class="request-left">
+            <h4>Booking Request</h4>
+            <p>${slot.date}</p>
+            <p>${slot.start_time}</p>
+          </div>
 
-      <div class="request-actions">
-        <button class="approve" onclick="approveRequest(${index})">✓ Approve</button>
-        <button class="reject" onclick="rejectRequest(${index})">✕ Reject</button>
-      </div>
-    `;
+          <div class="request-actions">
+  <button class="approve">✓ Approve</button>
+  <button class="reject">✗ Reject</button>
+</div>
+        `;
+
+        const btn = div.querySelector(".approve");
+
+const rejectBtn = div.querySelector(".reject");
+
+        btn.onclick = () => {
+          fetch(`/slots/${slot.id}/approve`, { method: "POST" })
+            .then(() => {
+              renderRequests();
+              renderCalendar(); // optional for now
+            });
+        };
+
+rejectBtn.onclick = () => {
+  fetch(`/slots/${slot.id}/reject`, {
+    method: "POST"
+  })
+  .then(() => {
+    renderRequests();
+  });
+};
 
         container.appendChild(div);
-    });
+      });
 
-    document.getElementById("req-count").innerText = requests.length;
+      document.getElementById("req-count").innerText = data.length;
+    });
 }
+
 
 function parseRequestDate(dateStr) {
     // "Tue, Apr 14" → ["Tue", "Apr 14"]
@@ -273,42 +280,6 @@ function parseRequestTime(timeStr) {
     const end = parseInt(endStr.split(":")[0]);
 
     return { start, end };
-}
-
-function approveRequest(index) {
-    const r = requests[index];
-
-    const parsedDate = parseRequestDate(r.date);
-    const { start, end } = parseRequestTime(r.time);
-
-    events.push({
-        title: r.title,
-        date: parsedDate,
-        start: start,
-        end: end,
-
-        owner: {
-            name: currentUser.name,
-            email: currentUser.email
-        },
-        members: [
-            {
-                name: r.name,
-                email: r.email
-            }
-        ]
-    });
-
-    requests.splice(index, 1);
-
-    renderRequests();
-    renderCalendar();
-}
-
-function rejectRequest(index) {
-    alert("Rejected " + requests[index].title);
-    requests.splice(index, 1);
-    renderRequests();
 }
 
 

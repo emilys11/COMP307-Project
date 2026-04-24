@@ -157,12 +157,140 @@ app.get("/profs", (req, res) => {
     );
 });
 
+app.get("/profs/:id/slots", (req, res) => {
+    const ownerId = req.params.id;
+
+    con.query(
+        "SELECT * FROM Slots WHERE owner_id = ?",
+        [ownerId],
+        (err, results) => {
+            if (err) {
+                console.log("DB ERROR:", err);
+                return res.status(500).json({ error: "database error" });
+            }
+
+            res.json(results);
+        }
+    );
+});
+
+app.get("/owner/:id/requests", (req, res) => {
+  const ownerId = req.params.id;
+
+  con.query(
+    "SELECT * FROM Slots WHERE owner_id=? AND status='requested'",
+    [ownerId],
+    (err, results) => {
+      if (err) {
+        console.log("DB ERROR:", err);
+        return res.status(500).json({ error: "database error" });
+      }
+
+      res.json(results);
+    }
+  );
+});
+
+app.post("/slots/:id/request", (req, res) => {
+    const slotId = req.params.id;
+
+    // TEMP: hardcoded user (for demo)
+    const userId = "261180421";
+
+    con.query(
+        "UPDATE Slots SET status='requested', booked_by=? WHERE id=?",
+        [userId, slotId],
+        (err) => {
+            if (err) {
+                console.log("DB ERROR:", err);
+                return res.status(500).json({ error: "database error" });
+            }
+
+            res.json({ message: "request sent" });
+        }
+    );
+});
+
+app.post("/slots/:id/approve", (req, res) => {
+    const slotId = req.params.id;
+
+    // 1. Get slot + user email
+    con.query(
+        `SELECT Slots.*, Users.email 
+         FROM Slots 
+         JOIN Users ON Slots.booked_by = Users.id
+         WHERE Slots.id = ?`,
+        [slotId],
+        async (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(500).json({ error: "error fetching slot" });
+            }
+
+            const slot = results[0];
+
+            // 2. Update status
+            con.query(
+                "UPDATE Slots SET status='booked' WHERE id=?",
+                [slotId],
+                async (err2) => {
+                    if (err2) {
+                        return res.status(500).json({ error: "update failed" });
+                    }
+
+                    // 3. Send email
+                    try {
+			const formattedDate = new Date(slot.date).toLocaleDateString("en-CA", {
+  weekday: "long",
+  year: "numeric",
+  month: "long",
+  day: "numeric"
+});
+
+			const formattedTime = slot.start_time.slice(0, 5);
+                       await transporter.sendMail({
+                            from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
+                            to: slot.email,
+                            subject: "Booking Approved",
+                            html: `
+                                <h2>Your meeting is confirmed!</h2>
+                                <p><strong>Date:</strong> ${formattedDate}</p>
+				<p><strong>Time:</strong> ${formattedTime}</p>
+                            `
+                        });
+                    } catch (e) {
+                        console.log("EMAIL ERROR:", e);
+                    }
+
+                    res.json({ message: "approved + email sent" });
+                }
+            );
+        }
+    );
+});
+
+
+app.post("/slots/:id/reject", (req, res) => {
+  const slotId = req.params.id;
+
+  con.query(
+    "UPDATE Slots SET status='available', booked_by=NULL WHERE id=?",
+    [slotId],
+    (err) => {
+      if (err) {
+        console.log("DB ERROR:", err);
+        return res.status(500).json({ error: "database error" });
+      }
+
+      res.json({ message: "request rejected" });
+    }
+  );
+});
+
 
 //send to index.html(login page)
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "index.html"));
 });
-
 
 //start the server
 app.listen(PORT);
