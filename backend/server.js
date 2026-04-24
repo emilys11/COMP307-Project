@@ -138,10 +138,32 @@ app.post("/login", (req, res) => {
                 return res.json({message:"wrong password"});
             }
 
-            res.json({message:"login success"});
+            res.json({
+                message: "login success",
+                user: {
+                    id: results[0].id,
+                    email: results[0].email,
+                    type: results[0].type
+                }
+            });
         }
     );
 });
+
+//returns id of current user on dashboard
+app.get("/me/:id", (req, res) => {
+    con.query(
+        "SELECT id, email, type FROM Users WHERE id = ?",
+        [req.params.id],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(404).json({ error: "user not found" });
+            }
+            res.json(results[0]);
+        }
+    );
+});
+
 
 app.get("/profs", (req, res) => {
     con.query(

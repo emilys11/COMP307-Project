@@ -20,14 +20,9 @@ body{
 .login-card{
     width:380px;
     background:white;
-
     padding:40px;
-
     border-radius:14px;
-
-    box-shadow:
-    0 20px 40px rgba(0,0,0,0.15);
-
+    box-shadow:0 20px 40px rgba(0,0,0,0.15);
     text-align:center;
 }
 

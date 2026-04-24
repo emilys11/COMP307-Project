@@ -1,9 +1,9 @@
-let currentUser = {
+/*let currentUser = {
     role: "owner", // change to "user" to test
     name: "Sabrina Carpenter",
     email: "SC@example.com",
     id: "260000000"
-};
+};*/
 
 /*let currentUser = {
     role: "user", // change to "user" to test
@@ -11,6 +11,30 @@ let currentUser = {
     email: "alex@example.com",
     id: "260000001"
 };*/
+
+let currentUser = null;
+
+async function loadCurrentUser() {
+    const userId = localStorage.getItem("userId");
+    if (!userId) {
+        window.location.href = "index.html"; // redirect to login if not logged in
+        return;
+    }
+
+    try {
+        const response = await fetch(/me/${ userId });
+        const data = await response.json();
+
+        currentUser = {
+            id: data.id,
+            email: data.email,
+            role: data.type  // "owner" or "user" from your database
+        };
+    } catch (err) {
+        console.error("Failed to load user:", err);
+        window.location.href = "index.html";
+    }
+}
 
 let currentDate = new Date();
 let events = [];
@@ -35,11 +59,13 @@ let events = [];
 
 
 // INIT 
-function init() {
+async function init() {
+    await loadCurrentUser();
+    if (!currentUser) return;
+
     loadAvatar();
     updateWeekLabel();
     loadEvents();
-    /*renderCalendar();*/
 
     if (currentUser.role === "owner") {
         renderRequests();
@@ -48,6 +74,21 @@ function init() {
         const req = document.querySelector(".requests");
         if (req) req.remove();
     }
+}
+
+/*function init() {
+    loadAvatar();
+    updateWeekLabel();
+    loadEvents();
+    
+
+if (currentUser.role === "owner") {
+    renderRequests();
+    document.getElementById("create-slot-btn").style.display = "inline-block";
+} else {
+    const req = document.querySelector(".requests");
+    if (req) req.remove();
+}
 }
 
 document.addEventListener("DOMContentLoaded", init);
@@ -59,7 +100,7 @@ function getStartOfWeek(date) {
     d.setDate(d.getDate() - day);
     d.setHours(0, 0, 0, 0);
     return d;
-}
+}*/
 
 
 // NAVBAR
