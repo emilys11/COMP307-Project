@@ -6,7 +6,7 @@ const app = express();
 const bcrypt = require("bcrypt");
 
 const nodemailer = require("nodemailer");
-const{v4:uuidv4} = require("uuid");
+const {v4:uuidv4} = require("uuid");
 require("dotenv").config();
 
 const session  = require("express-session");
@@ -151,15 +151,14 @@ app.post("/login", (req, res) => {
         "SELECT * FROM Users WHERE email = ?",
         [email],
         async (err, results) => {
-            //nothing in results means user does not exist
+
             if (results.length === 0) {
                 return res.json({message:"no user found"});
             }
 
             const user = results[0];
 
-            //check if password enter matches the one in table
-            const match = await bcrypt.compare(password, results[0].password);
+            const match = await bcrypt.compare(password, user.password);
 
             if (!match) {
                 return res.json({message:"wrong password"});
@@ -175,6 +174,7 @@ app.post("/login", (req, res) => {
                 email: user.email,
                 type: user.type
             }
+
             console.log("SESSION AFTER LOGIN:", req.session.user);
 
             res.json({message:"login success"});
@@ -201,7 +201,24 @@ app.post("/logout",(req,res) => {
     });
 });
 
-app.get("/profs", requireLogin, (req, res) => {
+
+//returns id of current user on dashboard
+/*
+app.get("/me/:id", (req, res) => {
+    con.query(
+        "SELECT id, email, type FROM Users WHERE id = ?",
+        [req.params.id],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(404).json({ error: "user not found" });
+            }
+            res.json(results[0]);
+        }
+    );
+});
+*/
+
+app.get("/profs", (req, res) => {
     con.query(
         "SELECT id, email FROM Users WHERE type = 'owner'",
         (err, results) => {
@@ -252,7 +269,6 @@ app.get("/owner/:id/requests", requireLogin, (req, res) => {
 app.post("/slots/:id/request", requireLogin, (req, res) => {
     const slotId = req.params.id;
 
-    // TEMP: hardcoded user (for demo)
     const userId = req.session.user.id;
 
     con.query(
@@ -272,7 +288,6 @@ app.post("/slots/:id/request", requireLogin, (req, res) => {
 app.post("/slots/:id/approve", requireLogin, (req, res) => {
     const slotId = req.params.id;
 
-    // 1. Get slot + user email
     con.query(
         `SELECT Slots.*, Users.email 
          FROM Slots 
@@ -280,41 +295,43 @@ app.post("/slots/:id/approve", requireLogin, (req, res) => {
          WHERE Slots.id = ?`,
         [slotId],
         async (err, results) => {
+
             if (err || results.length === 0) {
                 return res.status(500).json({ error: "error fetching slot" });
             }
 
             const slot = results[0];
 
-            // 2. Update status
             con.query(
                 "UPDATE Slots SET status='booked' WHERE id=?",
                 [slotId],
                 async (err2) => {
+
                     if (err2) {
                         return res.status(500).json({ error: "update failed" });
                     }
 
-                    // 3. Send email
                     try {
-			const formattedDate = new Date(slot.date).toLocaleDateString("en-CA", {
-  weekday: "long",
-  year: "numeric",
-  month: "long",
-  day: "numeric"
-});
+                        const formattedDate = new Date(slot.date).toLocaleDateString("en-CA", {
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric"
+                        });
 
-			const formattedTime = slot.start_time.slice(0, 5);
-                       await transporter.sendMail({
+                        const formattedTime = slot.start_time.slice(0, 5);
+
+                        await transporter.sendMail({
                             from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
                             to: slot.email,
                             subject: "Booking Approved",
                             html: `
                                 <h2>Your meeting is confirmed!</h2>
                                 <p><strong>Date:</strong> ${formattedDate}</p>
-				<p><strong>Time:</strong> ${formattedTime}</p>
+                                <p><strong>Time:</strong> ${formattedTime}</p>
                             `
                         });
+
                     } catch (e) {
                         console.log("EMAIL ERROR:", e);
                     }
@@ -325,7 +342,6 @@ app.post("/slots/:id/approve", requireLogin, (req, res) => {
         }
     );
 });
-
 
 app.post("/slots/:id/reject", requireLogin, (req, res) => {
   const slotId = req.params.id;
@@ -347,7 +363,12 @@ app.post("/slots/:id/reject", requireLogin, (req, res) => {
 
 //send to index.html(login page)
 app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "index.html"));
+    res.sendFile(path.join(__dirname, "../frontend/index.html"));
+});
+
+//send to dashboard
+app.get("/dashboard.html", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/dashboard.html"));
 });
 
 //start the server

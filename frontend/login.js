@@ -1,9 +1,8 @@
 //logging in
 const loginForm = document.getElementById("loginForm");
-if(loginForm){
+if (loginForm) {
     //listen when login form is submitted
-    loginForm.addEventListener("submit", async (e) => 
-    {
+    loginForm.addEventListener("submit", async (e) => {
         //prevent the page from refreshing when form is submitted
         e.preventDefault();
 
@@ -23,17 +22,19 @@ if(loginForm){
             const data = await res.json();
             //show message from server
             alert(data.message);
-            
+
             //if successful, redirect to either dashboards
             if (data.message === "login success") {
-            
+                localStorage.setItem("userId", data.user.id);
+                localStorage.setItem("userType", data.user.type);
+                localStorage.setItem("userEmail", data.user.email);
                 window.location.href = "dashboard.html";
             }
 
         } catch (err) {
-            alert("Cannot connect to server during this time");
+            alert(data.message);
         }
-    }); 
+    });
 }
 
 
@@ -42,7 +43,7 @@ if(loginForm){
 //registering
 const registerForm = document.getElementById("registerForm");
 
-if(registerForm){
+if (registerForm) {
     registerForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
@@ -60,8 +61,9 @@ if(registerForm){
         try {
             const res = await fetch("/register", {
                 method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({id,email, password})});
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id, email, password })
+            });
 
             const data = await res.json();
             alert(data.message);
