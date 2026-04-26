@@ -11,7 +11,7 @@
     email: "alex@example.com",
     id: "260000001"
 };*/
-let currentUser = null
+let currentUser = null;
 
 async function loadCurrentUser(){
     const res = await fetch("/currentuser",{
@@ -25,11 +25,19 @@ async function loadCurrentUser(){
 
     const user = await res.json();
 
+    //initials for avatar img
+    const emaildot = user.email.split("@")[0];
+    const splits = emaildot.split(".");
+    const initials = (splits[0][0]+splits[1][0]).toUpperCase();
+
     currentUser = {
         id: user.id,
         email: user.email,
-        role: user.type
+        role: user.type,
+        initials: initials.toUpperCase()
     };
+
+    
 }
 
 let currentDate = new Date();
@@ -60,18 +68,20 @@ async function init() {
     
     loadAvatar();
     updateWeekLabel();
-    loadEvents();
+    await loadEvents();
     
     /*renderCalendar();*/
 
     if (currentUser.role === "owner") {
-        renderRequests();
         document.getElementById("create-slot-btn").style.display = "inline-block";
+        await loadRequests();
     } else {
         const req = document.querySelector(".requests");
         if (req) req.remove();
     }
 }
+
+document.addEventListener("DOMContentLoaded", init);
 
 /*function init() {
     loadAvatar();
@@ -88,7 +98,7 @@ if (currentUser.role === "owner") {
 }
 }
 
-document.addEventListener("DOMContentLoaded", init);
+document.addEventListener("DOMContentLoaded", init);*/
 
 function getStartOfWeek(date) {
     const d = new Date(date);
@@ -97,19 +107,31 @@ function getStartOfWeek(date) {
     d.setDate(d.getDate() - day);
     d.setHours(0, 0, 0, 0);
     return d;
-}*/
+}
 
 
 // NAVBAR
 function loadAvatar() {
+    if (!currentUser) return;
+
     const saved = localStorage.getItem("avatarPhoto");
+
+    const initialsElement = document.getElementById("avatar-initials");
+
+    /*
     if (saved) {
         const img = document.getElementById("avatar-img");
         const initials = document.getElementById("avatar-initials");
         img.src = saved;
         img.style.display = "block";
         initials.style.display = "none";
-    }
+        return;
+    }*/
+
+    //initials instead
+    initialsElement.style.display = "none";
+    initialsElement.style.display = "block";
+    initialsElement.innerText = currentUser.initials;
 }
 
 // LOAD EVENTS FROM BACKEND
@@ -128,6 +150,7 @@ async function loadEvents() {
             start: b.start_time.substring(0, 5),
             end: b.end_time.substring(0, 5),
             isAvailable: b.is_available, // only relevant for owner slots
+            slot_id: b.slot_id,
             owner: { name: b.owner_name || "", email: b.owner_email || "" },
             members: b.members || []
         }));
@@ -319,7 +342,7 @@ function openBookingPopup(e) {
         <img src="assets/mail.svg" class="popupImg">
     </button>
     <strong>Owner: </strong>
-    <span>${e.owner.name}</span>
+    <span>${e.owner.name || e.owner.email}</span>
     `;
 
     container.appendChild(ownerDiv);
@@ -333,7 +356,7 @@ function openBookingPopup(e) {
     <button class="mail-btn" onclick="emailUser('${m.email}')">
         <img src="assets/mail.svg" class="popupImg">
     </button>
-    <span>${m.name}</span>
+    <span>${m.name || m.email}</span>
     `;
 
         container.appendChild(div);
@@ -355,59 +378,59 @@ function closePopup() {
 }
 
 
-function deleteBooking() {
+async function deleteBooking() {
     const e = currentEvent;
     if (!e) return;
 
     const isOwner = currentUser.role === "owner";
 
-    const index = events.findIndex(ev =>
-        ev.title === e.title &&
-        ev.date === e.date &&
-        ev.start === e.start
-    );
-    console.log("index found:", index, "events array:", events, "current event:", e);
-
     if (isOwner) {
         if (!confirm(`Delete "${e.title}"? Any users who reserved this slot will be notified.`)) return;
+
+        const res = await fetch(`/api/slots/${e.slot_id}`, {
+            method: "DELETE",
+            credentials: "include"
+        });
+
+        if (!res.ok) {
+            const data = await res.json();
+            alert(data.error || "Delete failed");
+            return;
+        }
 
         if (e.members && e.members.length > 0) {
             e.members.forEach(m => {
                 const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
                 const body = encodeURIComponent(
-                    `Hi ${m.name},\n\nYour booking "${e.title}" on ${e.date} from ${e.start} to ${e.end} has been cancelled by the owner.\n\nPlease visit MeetMe McGill to book a new slot.\n\nMeetMe McGill`
+                    `Hi ${m.name || m.email},\n\nYour booking "${e.title}" on ${e.date} from ${e.start} to ${e.end} has been cancelled by the owner.\n\nPlease visit MeetMe McGill to book a new slot.\n\nMeetMe McGill`
                 );
                 window.open(`mailto:${m.email}?subject=${subject}&body=${body}`);
             });
         }
 
-        if (index > -1) events.splice(index, 1);
-
     } else {
         if (!confirm(`Cancel your booking "${e.title}"? The owner will be notified.`)) return;
 
-        if (index > -1) {
-            if (e.type === 1) {
-                events.splice(index, 1);
-            } else if (e.type === 2) {
-                events[index].members = events[index].members.filter(m => m.email !== currentUser.email);
-                if (events[index].members.length === 0) events.splice(index, 1);
-            } else if (e.type === 3) {
-                events[index].members = events[index].members.filter(m => m.email !== currentUser.email);
-                if (events[index].members.length === 0) events.splice(index, 1);
-            }
+        const res = await fetch(`/api/slots/${e.slot_id}/cancel`, {
+            method: "POST",
+            credentials: "include"
+        });
+
+        if (!res.ok) {
+            const data = await res.json();
+            alert(data.error || "Cancel failed");
+            return;
         }
 
         const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
-        const bodyText = e.type === 1
-            ? `Hi ${e.owner.name},\n\n${currentUser.name} has cancelled their request-based booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nMeetMe McGill`
-            : `Hi ${e.owner.name},\n\n${currentUser.name} has cancelled their booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nThe slot is now available again.\n\nMeetMe McGill`;
-        const body = encodeURIComponent(bodyText);
+        const body = encodeURIComponent(
+            `Hi ${e.owner.name || e.owner.email},\n\n${currentUser.email} has cancelled their booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nThe slot is now available again.\n\nMeetMe McGill`
+        );
         window.open(`mailto:${e.owner.email}?subject=${subject}&body=${body}`);
     }
 
     closePopup();
-    renderCalendar();
+    await loadEvents();
 }
 
 
@@ -474,7 +497,7 @@ function updateWeekLabel() {
 
 
 // MOCK REQUESTS 
-const requests = [
+/*const requests = [
     {
         title: "Strategy Discussion",
         name: "Alex Johnson",
@@ -491,13 +514,28 @@ const requests = [
         time: "15:00 - 16:00",
         requestedAt: "Apr 7 at 09:15"
     }
-];
+];*/
+
+let requests = [];
+
+async function loadRequests(){
+    try {
+        const res = await fetch(`/owner/${currentUser.id}/requests`,
+        {credentials:"include"});
+
+        requests = await res.json();
+        renderRequests();
+    } catch (err) {
+        console.error("Failed to load requests:", err);
+    }
+}
 
 function toggleRequests() {
     document.getElementById("requests-list").classList.toggle("hidden");
 }
 
 function renderRequests() {
+    if(currentUser.role !== "owner") return;
     const requestsBar = document.querySelector(".requests");
     if (requests.length === 0) {
         requestsBar.style.display = "none";
@@ -509,16 +547,18 @@ function renderRequests() {
     container.innerHTML = "";
 
     requests.forEach((r, index) => {
+        const date = new Date(r.date).toDateString();
+        const start = r.start_time.substring(0, 5);
+        const end = r.end_time.substring(0, 5);
+
         const div = document.createElement("div");
         div.className = "request-card";
 
         div.innerHTML = `
       <div class="request-left">
         <h4>${r.title}</h4>
-        <p class="name">${r.name}</p>
-        <p class="email">${r.email}</p>
-        <p>${r.date} • ${r.time}</p>
-        <p class="requested">Requested ${r.requestedAt}</p>
+        <p class="email">${r.user_email}</p>
+        <p>${date} • ${start} - ${end}</p>
       </div>
 
       <div class="request-actions">
@@ -531,61 +571,6 @@ function renderRequests() {
     });
 
     document.getElementById("req-count").innerText = requests.length;
-}
-
-function parseRequestDate(dateStr) {
-    // "Tue, Apr 14" > ["Tue", "Apr 14"]
-    const parts = dateStr.split(", ")[1]; // "Apr 14"
-
-    const [monthStr, day] = parts.split(" ");
-
-    const months = {
-        Jan: 0, Feb: 1, Mar: 2, Apr: 3,
-        May: 4, Jun: 5, Jul: 6, Aug: 7,
-        Sep: 8, Oct: 9, Nov: 10, Dec: 11
-    };
-
-    const year = new Date().getFullYear();
-
-    const date = new Date(year, months[monthStr], parseInt(day));
-
-    // Convert to YYYY-MM-DD
-    return date.toISOString().split("T")[0];
-}
-
-function approveRequest(index) {
-    const r = requests[index];
-    const [start, end] = r.time.split(" - ");
-
-    if (!isValidTimeRange(start, end)) {
-        alert("This booking is outside the allowed 8:00 - 20:00 time range.");
-        return;
-    }
-
-    const parsedDate = parseRequestDate(r.date);
-
-    events.push({
-        title: r.title,
-        date: parsedDate,
-        start: start,
-        end: end,
-
-        owner: {
-            name: currentUser.name,
-            email: currentUser.email
-        },
-        members: [
-            {
-                name: r.name,
-                email: r.email
-            }
-        ]
-    });
-
-    requests.splice(index, 1);
-
-    renderRequests();
-    renderCalendar();
 }
 
 function isValidTimeRange(start, end) {
@@ -601,10 +586,42 @@ function isValidTimeRange(start, end) {
     return true;
 }
 
-function rejectRequest(index) {
-    if (!confirm(`Reject "${requests[index].title}" from ${requests[index].name}?`)) return;
-    requests.splice(index, 1);
-    renderRequests();
+async function approveRequest(index) {
+    const r = requests[index];
+
+    const res = await fetch(`/slots/${r.slot_id}/approve`, {
+        method: "POST",
+        credentials: "include"
+    });
+
+    if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || "Approval failed");
+        return;
+    }
+
+    await loadRequests();
+    await loadEvents();
+}
+
+async function rejectRequest(index) {
+    if (!confirm(`Reject "${requests[index].title}" from ${requests[index].user_email}?`)) return;
+
+    const r = requests[index];
+
+    const res = await fetch(`/slots/${r.slot_id}/reject`, {
+        method: "POST",
+        credentials: "include"
+    });
+
+    if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || "Rejection failed");
+        return;
+    }
+
+    await loadRequests();
+    await loadEvents();
 }
 
 function openCreateSlot() {
@@ -633,7 +650,7 @@ function closeCreateSlot() {
     document.getElementById("create-slot-popup").classList.add("hidden");
 }
 
-function submitCreateSlot() {
+async function submitCreateSlot() {
     const title = document.getElementById("slot-title").value.trim();
     const date = document.getElementById("slot-date").value;
     const start = document.getElementById("slot-start").value;
@@ -654,20 +671,22 @@ function submitCreateSlot() {
         return;
     }
 
-    // ADD TO CALENDAR
-    events.push({
-        title: title,
-        date: date,
-        start: start,
-        end: end,
-        type: parseInt(type),
-        isAvailable: true,
-        owner: { name: currentUser.name, email: currentUser.email },
-        members: []
+    const res = await fetch("/api/slots/create", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, date, start, end, type: parseInt(type) })
     });
 
+    if (!res.ok) {
+        const data = await res.json();
+        errorDiv.innerText = data.error || "Failed to create slot.";
+        errorDiv.style.display = "block";
+        return;
+    }
+
     closeCreateSlot();
-    renderCalendar();
+    await loadEvents();
 }
 
 // DROPDOWN

@@ -207,6 +207,73 @@ app.post("/logout",(req,res) => {
     });
 });
 
+//owner bookings 
+app.get("/api/bookings/owner/:id",requireLogin, (req,res) => {
+    const ownerId = req.params.id;
+
+    con.query(
+        `SELECT b.title, b.type, s.date, s.start_time, s.end_time, b.status, s.is_available
+        FROM bookings b
+        JOIN slots s ON s.booking_id = b.id
+        WHERE b.owner_id = ?`,
+        [ownerId],
+        (err,rows) => {
+            if(err){
+                console.log(err);
+                return res.status(500).json({ error: "database error" });
+            }
+
+            const slots = {};
+            rows.forEach(row => {
+                const key = row.slot_id;
+                if (!slots[key]) {
+                    slots[key] = {
+                        title: row.title,
+                        date: row.date,
+                        start_time: row.start_time,
+                        end_time: row.end_time,
+                        is_available: row.is_available,
+                        owner_email: row.owner_email,
+                        members: []
+                    };
+                }
+                if (row.member_email) {
+                    slots[key].members.push({ email: row.member_email, id: row.member_id });
+                }
+            });
+ 
+            res.json(Object.values(slots));
+        
+        });
+    }
+
+)
+
+//user bookings
+app.get("/api/bookings/user/:id", requireLogin, (req, res) => {
+    const userId = req.params.id;
+ 
+    con.query(
+        `SELECT b.title, b.type, s.date, s.start_time, s.end_time, b.status
+        FROM booking_members bm
+        JOIN bookings b ON bm.booking_id = b.id
+        JOIN slots s ON bm.slot_id = s.id
+        WHERE bm.user_id = ? AND b.status = 'approved';`,
+        [userId],
+        (err, results) => {
+            if (err) {
+                console.log("DB ERROR:", err);
+                return res.status(500).json({error:"database error"});
+            }
+            
+            const mapped = results.map(r => ({ ...r, members: [] }));
+            res.json(mapped);
+        }
+    );
+});
+
+
+
 
 //returns id of current user on dashboard
 /*
@@ -242,14 +309,17 @@ app.get("/profs/:id/slots", requireLogin, (req, res) => {
     const ownerId = req.params.id;
 
     con.query(
-        "SELECT * FROM Slots WHERE owner_id = ?",
+        `SELECT s.id, s.date, s.start_time, s.end_time, s.is_available, b.title
+         FROM slots s
+         JOIN bookings b ON s.booking_id = b.id
+         WHERE b.owner_id = ?
+         ORDER BY s.date, s.start_time`,
         [ownerId],
         (err, results) => {
             if (err) {
                 console.log("DB ERROR:", err);
                 return res.status(500).json({ error: "database error" });
             }
-
             res.json(results);
         }
     );
@@ -257,91 +327,106 @@ app.get("/profs/:id/slots", requireLogin, (req, res) => {
 
 app.get("/owner/:id/requests", requireLogin, (req, res) => {
   const ownerId = req.params.id;
-
-  con.query(
-    "SELECT * FROM Slots WHERE owner_id=? AND status='requested'",
-    [ownerId],
-    (err, results) => {
-      if (err) {
-        console.log("DB ERROR:", err);
-        return res.status(500).json({ error: "database error" });
-      }
-
-      res.json(results);
-    }
-  );
+ 
+    con.query(
+        `SELECT bm.id AS request_id,bm.slot_id,bm.user_id,bm.status AS member_status,b.title,
+        s.date,s.start_time,s.end_time,u.email AS user_email
+        FROM booking_members bm
+        JOIN slots s    ON bm.slot_id    = s.id
+        JOIN bookings b ON bm.booking_id = b.id
+        JOIN Users u    ON bm.user_id    = u.id
+        WHERE b.owner_id = ? AND bm.status = 'reserved'
+        ORDER BY s.date, s.start_time`,
+        [ownerId],
+        (err, results) => {
+            if (err) {
+                return res.status(500).json({error:"database error"});
+            }
+            res.json(results);
+        }
+    );
 });
 
 app.post("/slots/:id/request", requireLogin, (req, res) => {
     const slotId = req.params.id;
-
     const userId = req.session.user.id;
-
+ 
+    //check the slot is available
     con.query(
-        "UPDATE Slots SET status='requested', booked_by=? WHERE id=?",
-        [userId, slotId],
-        (err) => {
-            if (err) {
-                console.log("DB ERROR:", err);
-                return res.status(500).json({ error: "database error" });
+        "SELECT * FROM slots WHERE id = ? AND is_available = TRUE",
+        [slotId],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(400).json({error:"slot not available"});
             }
-
-            res.json({ message: "request sent" });
+ 
+            const slot = results[0];
+            const memberId = uuidv4();
+ 
+            con.query(
+                `INSERT INTO booking_members (id, booking_id, slot_id, user_id, status)
+                 VALUES (?, ?, ?, ?, 'reserved')`,
+                [memberId, slot.booking_id, slotId, userId],
+                (err2) => {
+                    if (err2) {
+                        console.log("DB ERROR:", err2);
+                        return res.status(500).json({error:"insert failed"});
+                    }
+ 
+                    //no longer available
+                    con.query(
+                        "UPDATE slots SET is_available = FALSE WHERE id = ?",
+                        [slotId]
+                    );
+ 
+                    res.json({message:"request sent"});
+                }
+            );
         }
     );
 });
 
 app.post("/slots/:id/approve", requireLogin, (req, res) => {
     const slotId = req.params.id;
-
+ 
     con.query(
-        `SELECT Slots.*, Users.email 
-         FROM Slots 
-         JOIN Users ON Slots.booked_by = Users.id
-         WHERE Slots.id = ?`,
+        `SELECT bm.id AS member_id, u.email, b.title, s.date, s.start_time
+        FROM booking_members bm
+        JOIN Users u ON bm.user_id = u.id
+        JOIN slots s ON bm.slot_id = s.id
+        JOIN bookings b ON bm.booking_id = b.id
+        WHERE bm.slot_id = ? AND bm.status = 'reserved'`,
         [slotId],
         async (err, results) => {
-
             if (err || results.length === 0) {
-                return res.status(500).json({ error: "error fetching slot" });
+                return res.status(500).json({error: ""});
             }
-
-            const slot = results[0];
-
+ 
+            const row = results[0];
+ 
             con.query(
-                "UPDATE Slots SET status='booked' WHERE id=?",
-                [slotId],
+                "UPDATE booking_members SET status = 'invited' WHERE id = ?",
+                [row.member_id],
                 async (err2) => {
-
-                    if (err2) {
-                        return res.status(500).json({ error: "update failed" });
-                    }
-
+                    if (err2) return res.status(500).json({ error: "update failed" });
+ 
                     try {
-                        const formattedDate = new Date(slot.date).toLocaleDateString("en-CA", {
-                            weekday: "long",
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric"
+                        const formattedDate = new Date(row.date).toLocaleDateString("en-CA", {
+                            weekday: "long", year: "numeric", month: "long", day: "numeric"
                         });
-
-                        const formattedTime = slot.start_time.slice(0, 5);
-
                         await transporter.sendMail({
                             from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
-                            to: slot.email,
+                            to: row.email,
                             subject: "Booking Approved",
-                            html: `
-                                <h2>Your meeting is confirmed!</h2>
-                                <p><strong>Date:</strong> ${formattedDate}</p>
-                                <p><strong>Time:</strong> ${formattedTime}</p>
-                            `
+                            html: `<h2>Your meeting is confirmed!</h2>
+                                   <p><strong>Title:</strong> ${row.title}</p>
+                                   <p><strong>Date:</strong> ${formattedDate}</p>
+                                   <p><strong>Time:</strong> ${row.start_time.slice(0, 5)}</p>`
                         });
-
-                    } catch (e) {
-                        console.log("EMAIL ERROR:", e);
+                    } catch (err3) {
+                        console.log("EMAIL ERROR:", err3);
                     }
-
+ 
                     res.json({ message: "approved + email sent" });
                 }
             );
@@ -351,19 +436,83 @@ app.post("/slots/:id/approve", requireLogin, (req, res) => {
 
 app.post("/slots/:id/reject", requireLogin, (req, res) => {
   const slotId = req.params.id;
+ 
+    con.query(
+        "DELETE FROM booking_members WHERE slot_id = ? AND status = 'reserved'",
+        [slotId],
+        (err) => {
+            if (err) {
+                console.log("DB ERROR:", err);
+                return res.status(500).json({error:"database error"});
+            }
+ 
+            con.query(
+                "UPDATE slots SET is_available = TRUE WHERE id = ?",
+                [slotId]
+            );
+ 
+            res.json({message:"request rejected"});
+        }
+    );
+});
 
-  con.query(
-    "UPDATE Slots SET status='available', booked_by=NULL WHERE id=?",
-    [slotId],
-    (err) => {
-      if (err) {
-        console.log("DB ERROR:", err);
-        return res.status(500).json({ error: "database error" });
-      }
+//owner creates a slot
+app.post("/api/slots/create", requireLogin, (req, res) => {
+    const {title, date, start, end, type} = req.body;
+    const ownerId = req.session.user.id;
+ 
+    const bookingId = uuidv4();
+    const slotId = uuidv4();
+ 
+    con.query(
+        `INSERT INTO bookings (id, owner_id, title, type, status)
+        VALUES (?, ?, ?, ?, 'approved')`,
+        [bookingId, ownerId, title, type],
+        (err) => {
+            if (err) {
+                console.log("BOOKING INSERT ERROR:", err);
+                return res.status(500).json({error: err.message});
+            }
+ 
+            con.query(
+                `INSERT INTO slots (id, booking_id, date, start_time, end_time, is_available)
+                VALUES (?, ?, ?, ?, ?, TRUE)`,
+                [slotId, bookingId, date, start, end],
+                (err2) => {
+                    if (err2) {
+                        console.log("SLOT INSERT ERROR:", err2);
+                        return res.status(500).json({error: err2.message});
+                    }
+                    res.json({message:"slot created", slotId, bookingId});
+                }
+            );
+        }
+    );
+});
 
-      res.json({ message: "request rejected" });
-    }
-  );
+//owner deletes slot
+app.delete("/api/slots/:id", requireLogin, (req, res) => {
+    const slotId = req.params.id;
+    const ownerId = req.session.user.id;
+ 
+    con.query(
+        `SELECT s.id FROM slots s
+        JOIN bookings b ON s.booking_id = b.id
+        WHERE s.id = ? AND b.owner_id = ?`,
+        [slotId, ownerId],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(403).json({error:"slot not found"});
+            }
+ 
+            con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
+                con.query("DELETE FROM slots WHERE id = ?", [slotId], (err2) => {
+                    if (err2) return res.status(500).json({error:"slot delete failed"});
+                    res.json({message:"slot deleted"});
+                });
+            });
+        }
+    );
 });
 
 
@@ -376,6 +525,11 @@ app.get("/", (req, res) => {
 app.get("/dashboard.html", (req, res) => {
     res.sendFile(path.join(__dirname, "../frontend/dashboard.html"));
 });
+
+app.get("/profcalender.html",(req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/profcalendar.html"));
+});
+
 
 //start the server
 app.listen(PORT);
