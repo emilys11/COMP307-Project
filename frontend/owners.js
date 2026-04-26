@@ -2,7 +2,9 @@ let owners = [];
 const container = document.getElementById("ownersList");
 
 function loadOwners() {
-  fetch("/profs")
+  fetch("/profs",{
+    credentials: "include"
+  })
     .then(res => res.json())
     .then(data => {
       console.log("Fetched owners:", data);

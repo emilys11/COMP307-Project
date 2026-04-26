@@ -12,6 +12,25 @@ let currentUser = {
     id: "260000001"
 };*/
 
+async function loadCurrentUser(){
+    const res = await fetch("/currentuser",{
+        credentials: "include"
+    });
+    //something failed
+    if(res.status !== 200){
+        window.location.href = "index.html";
+        return;
+    }
+
+    const user = await res.json();
+
+    currentUser = {
+        id: user.id,
+        email: user.email,
+        role: user.type
+    };
+}
+
 let currentDate = new Date();
 let events = [];
 
@@ -35,10 +54,13 @@ let events = [];
 
 
 // INIT 
-function init() {
+async function init() {
+    await loadCurrentUser();
+    
     loadAvatar();
     updateWeekLabel();
     loadEvents();
+    
     /*renderCalendar();*/
 
     if (currentUser.role === "owner") {
@@ -81,7 +103,7 @@ async function loadEvents() {
             ? `/api/bookings/owner/${currentUser.id}`
             : `/api/bookings/user/${currentUser.id}`;
 
-        const response = await fetch(endpoint);
+        const response = await fetch(endpoint,{credentials:"include"});
         const data = await response.json();
 
         events = data.map(b => ({
@@ -637,6 +659,19 @@ function toggleDropdown() {
     document.getElementById("dropdown").classList.toggle("hidden");
 }
 
-function logout() {
-    alert("Logging out...");
+async function logout() {
+    try{
+        const res= await fetch("/logout",{
+            method:"POST",
+            credentials: "include"
+    });
+
+    const data = await res.json();
+    alert(data.message);
+
+    //redirect to login
+    window.location.href = "index.html";
+    } catch(err){
+        alert("logout failed");
+    }
 }

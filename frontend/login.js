@@ -16,6 +16,7 @@ if(loginForm){
             const res = await fetch(`/login`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
+                credentials:"include",
                 body: JSON.stringify({email, password})});
 
             //convert server response

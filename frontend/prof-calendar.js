@@ -113,6 +113,7 @@ el.onclick = () => {
   if (slot.status !== "available") return;
 
   fetch(`/slots/${slot.id}/request`, {
+    credentials:"include",
     method: "POST"
   })
   .then(res => res.json())

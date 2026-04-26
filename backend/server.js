@@ -9,6 +9,8 @@ const nodemailer = require("nodemailer");
 const{v4:uuidv4} = require("uuid");
 require("dotenv").config();
 
+const session  = require("express-session");
+
 var con   = mysql.createConnection({
   host: "127.0.0.1",
   port : 3306,
@@ -25,9 +27,32 @@ con.connect(err => {
     console.log("db connected");
 });
 
-//middleware
+//middleware json
 app.use(express.json());
+//middleware for user sessions
+app.set("trust proxy", 1);
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave:false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite:"lax",
+        maxAge:3600000*3 //3 hours
+    }
+}))
 app.use(express.static(path.join(__dirname, "../frontend")));
+
+
+//function that assures ONLY LOGGED IN USERS CAN ACCESS PAGE
+function requireLogin(req,res,next){
+    if(!req.session.user){
+        return res.status(401).json({message:"not logged in"});
+    }
+    next();//move to next middleware function in stack otherwise
+}
+
 
 //brevo smtp config
 const transporter = nodemailer.createTransport({
@@ -131,6 +156,8 @@ app.post("/login", (req, res) => {
                 return res.json({message:"no user found"});
             }
 
+            const user = results[0];
+
             //check if password enter matches the one in table
             const match = await bcrypt.compare(password, results[0].password);
 
@@ -138,12 +165,43 @@ app.post("/login", (req, res) => {
                 return res.json({message:"wrong password"});
             }
 
+            if (!user.verified) {
+                return res.json({message: "please verify your email"});
+            }
+
+            //store user info in session
+            req.session.user = {
+                id: user.id,
+                email: user.email,
+                type: user.type
+            }
+            console.log("SESSION AFTER LOGIN:", req.session.user);
+
             res.json({message:"login success"});
         }
     );
 });
 
-app.get("/profs", (req, res) => {
+//current user logged in
+app.get("/currentuser",(req,res)=>{
+    if(!req.session.user) return res.status(401).json({message:"not logged in"});
+
+    res.json(req.session.user);
+})
+
+
+//logging out
+app.post("/logout",(req,res) => {
+    req.session.destroy(err =>{
+
+        if(err) return res.status(500).json({message: "logout failed"});
+        
+        res.clearCookie("connect.sid"); //cookie name
+        res.json({message:"logout succcess"});
+    });
+});
+
+app.get("/profs", requireLogin, (req, res) => {
     con.query(
         "SELECT id, email FROM Users WHERE type = 'owner'",
         (err, results) => {
@@ -157,7 +215,7 @@ app.get("/profs", (req, res) => {
     );
 });
 
-app.get("/profs/:id/slots", (req, res) => {
+app.get("/profs/:id/slots", requireLogin, (req, res) => {
     const ownerId = req.params.id;
 
     con.query(
@@ -174,7 +232,7 @@ app.get("/profs/:id/slots", (req, res) => {
     );
 });
 
-app.get("/owner/:id/requests", (req, res) => {
+app.get("/owner/:id/requests", requireLogin, (req, res) => {
   const ownerId = req.params.id;
 
   con.query(
@@ -191,11 +249,11 @@ app.get("/owner/:id/requests", (req, res) => {
   );
 });
 
-app.post("/slots/:id/request", (req, res) => {
+app.post("/slots/:id/request", requireLogin, (req, res) => {
     const slotId = req.params.id;
 
     // TEMP: hardcoded user (for demo)
-    const userId = "261180421";
+    const userId = req.session.user.id;
 
     con.query(
         "UPDATE Slots SET status='requested', booked_by=? WHERE id=?",
@@ -211,7 +269,7 @@ app.post("/slots/:id/request", (req, res) => {
     );
 });
 
-app.post("/slots/:id/approve", (req, res) => {
+app.post("/slots/:id/approve", requireLogin, (req, res) => {
     const slotId = req.params.id;
 
     // 1. Get slot + user email
@@ -269,7 +327,7 @@ app.post("/slots/:id/approve", (req, res) => {
 });
 
 
-app.post("/slots/:id/reject", (req, res) => {
+app.post("/slots/:id/reject", requireLogin, (req, res) => {
   const slotId = req.params.id;
 
   con.query(
