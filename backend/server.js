@@ -177,7 +177,13 @@ app.post("/login", (req, res) => {
 
             console.log("SESSION AFTER LOGIN:", req.session.user);
 
-            res.json({message:"login success"});
+            res.json({message:"login success",
+                user:{
+                    id: user.id,
+                    email: user.email,
+                    type: user.type
+                }
+            });
         }
     );
 });
