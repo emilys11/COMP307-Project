@@ -6,16 +6,11 @@ CREATE TABLE Users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     type VARCHAR(255) NOT NULL,
-<<<<<<< HEAD
 );
 
 ALTER TABLE Users 
 ADD COLUMN verified BOOLEAN DEFAULT FALSE,
 ADD COLUMN verification_token VARCHAR(255);
-=======
-    verified BOOLEAN DEFAULT FALSE,
-    verification_token VARCHAR(255)
-);
 
 create table bookings (
   id VARCHAR(9) primary key,
@@ -82,4 +77,3 @@ WHERE bm.user_id = ?
   AND s.date = ?
   AND s.start_time < ?
   AND s.end_time > ?;
->>>>>>> 10d488bcdad32730bb2439aa238349ed2bbd131d
