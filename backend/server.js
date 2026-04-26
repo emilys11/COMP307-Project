@@ -212,7 +212,7 @@ app.get("/api/bookings/owner/:id",requireLogin, (req,res) => {
     const ownerId = req.params.id;
 
     con.query(
-        `SELECT b.title, b.type, s.date, s.start_time, s.end_time, b.status, s.is_available
+        `SELECT b.title, b.type, s.id AS slot_id, s.date, s.start_time, s.end_time, b.status, s.is_available
         FROM bookings b
         JOIN slots s ON s.booking_id = b.id
         WHERE b.owner_id = ?`,
@@ -222,28 +222,7 @@ app.get("/api/bookings/owner/:id",requireLogin, (req,res) => {
                 console.log(err);
                 return res.status(500).json({ error: "database error" });
             }
-
-            const slots = {};
-            rows.forEach(row => {
-                const key = row.slot_id;
-                if (!slots[key]) {
-                    slots[key] = {
-                        title: row.title,
-                        date: row.date,
-                        start_time: row.start_time,
-                        end_time: row.end_time,
-                        is_available: row.is_available,
-                        owner_email: row.owner_email,
-                        members: []
-                    };
-                }
-                if (row.member_email) {
-                    slots[key].members.push({ email: row.member_email, id: row.member_id });
-                }
-            });
- 
-            res.json(Object.values(slots));
-        
+            res.json(rows);    
         });
     }
 
@@ -452,6 +431,30 @@ app.post("/slots/:id/reject", requireLogin, (req, res) => {
             );
  
             res.json({message:"request rejected"});
+        }
+    );
+});
+
+//cancel slot
+app.post("/slots/:id/cancel", requireLogin, (req, res) => {
+  const slotId = req.params.id;
+  const userId = req.session.user.id;
+ 
+    con.query(
+        "DELETE FROM booking_members WHERE slot_id = ? AND user_id = ? AND status = 'invited'",
+        [slotId,userId],
+        (err,result) => {
+            if (err || result.affectedRows === 0) {
+                console.log("error w/ cancelation:", err);
+                return res.status(400).json({error:"cancel failed"});
+            }
+ 
+            con.query(
+                "UPDATE slots SET is_available = TRUE WHERE id = ?",
+                [slotId]
+            );
+ 
+            res.json({message:"booking cancelled"});
         }
     );
 });

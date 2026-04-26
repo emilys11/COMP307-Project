@@ -2,20 +2,25 @@
 const params = new URLSearchParams(window.location.search);
 const ownerId = params.get("ownerId");
 
-let requests = [];
 let slots = [];
 
+function toMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
 function loadSlots() {
-  fetch(`/profs/${ownerId}/slots`)
+  fetch(`/profs/${ownerId}/slots`, { credentials: "include" })
     .then(res => res.json())
     .then(data => {
       console.log("REAL slots:", data);
 
       slots = data.map(slot => ({
         date: slot.date.split("T")[0],
-        start: parseInt(slot.start_time.split(":")[0]),
-        end: parseInt(slot.end_time.split(":")[0]),
-        status: slot.status,
+        title: slot.title,
+        startMin: toMin(slot.start_time),
+        endMin: toMin(slot.end_time),
+        isAvailable: slot.is_available,
         id: slot.id
       }));
 
@@ -41,7 +46,9 @@ function getStartOfWeek(date) {
   const d = new Date(date);
   const day = d.getDay();
   const diff = d.getDate() - day;
-  return new Date(d.setDate(diff));
+  const result = new Date(d.setDate(diff));
+  result.setHours(0, 0, 0, 0);
+  return result;
 }
 
 // RENDER CALENDAR
@@ -51,6 +58,10 @@ function renderCalendar() {
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const weekStart = getStartOfWeek(currentDate);
+
+  const START_HOUR = 8;
+  const TOTAL_HOURS = 10;
+  const CELL_HEIGHT = 60;
 
   cal.appendChild(document.createElement("div"));
 
@@ -68,10 +79,10 @@ function renderCalendar() {
     cal.appendChild(day);
   }
 
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < TOTAL_HOURS; i++) {
     const time = document.createElement("div");
     time.className = "time";
-    time.innerText = (8 + i) + ":00";
+    time.innerText = (START_HOUR + i) + ":00";
 
     time.style.gridColumn = 1;
     time.style.gridRow = i + 2;
@@ -80,9 +91,12 @@ function renderCalendar() {
   }
 
   for (let d = 0; d < 7; d++) {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < TOTAL_HOURS; i++) {
       const cell = document.createElement("div");
       cell.style.border = "1px solid #eee";
+      cell.style.position = "relative";
+      cell.dataset.col = d;
+      cell.dataset.row = i;
 
       cell.style.gridColumn = d + 2;
       cell.style.gridRow = i + 2;
@@ -101,31 +115,51 @@ function renderCalendar() {
 
     if (diffDays < 0 || diffDays > 6) return;
 
+    const rowIdx = Math.floor(slot.startMin / 60) - START_HOUR;
+    if (rowIdx < 0 || rowIdx >= TOTAL_HOURS) return;
+
+    const cell = cal.querySelector(`[data-col="${diffDays}"][data-row="${rowIdx}"]`);
+    if (!cell) return;
+
+    const durationMin = slot.endMin - slot.startMin;
+    const topPx = ((slot.startMin % 60) / 60) * CELL_HEIGHT;
+    const heightPx = (durationMin / 60) * CELL_HEIGHT;
+
+    const startLabel = `${Math.floor(slot.startMin / 60)}:${String(slot.startMin % 60).padStart(2, "0")}`;
+    const endLabel = `${Math.floor(slot.endMin / 60)}:${String(slot.endMin % 60).padStart(2, "0")}`;
+
     const el = document.createElement("div");
     el.className = "event";
 
-    el.innerText = `${slot.start}:00`;
+    el.innerHTML = `<div style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${slot.title}</div>
+      ${durationMin > 30 ? `<span style="font-size:11px">${startLabel} - ${endLabel}</span>` : ""}`;
 
-    el.style.background =
-      slot.status === "available" ? "#3b82f6" : "#ef4444";
+    el.style.background = slot.isAvailable ? "#3b82f6" : "#ef4444";
+    el.style.position = "absolute";
+    el.style.top = topPx + "px";
+    el.style.height = (heightPx - 2) + "px";
+    el.style.left = "0px";
+    el.style.right = "0px";
+    el.style.zIndex = 2;
+    el.style.cursor = slot.isAvailable ? "pointer" : "default";
 
-el.onclick = () => {
-  if (slot.status !== "available") return;
+    el.onclick = () => {
+      if (!slot.isAvailable) return;
 
-  fetch(`/slots/${slot.id}/request`, {
-    credentials:"include",
-    method: "POST"
-  })
-  .then(res => res.json())
-  .then(() => {
-    alert("Request sent!");
-    loadSlots(); // refresh
-  });
-};
+      fetch(`/slots/${slot.id}/request`, {
+        credentials: "include",
+        method: "POST"
+      })
+      .then(res => res.json()).then(data => {
+        if (data.error) alert(data.error);
+        
+        else {
+          alert("Request sent!");
+          loadSlots();
+        }
+      });
+    };
 
-    el.style.gridColumn = diffDays + 2;
-    el.style.gridRow = (slot.start - 8 + 2) + " / " + (slot.end - 8 + 2);
-
-    cal.appendChild(el);
+    cell.appendChild(el);
   });
 }

@@ -13,7 +13,7 @@ ADD COLUMN verified BOOLEAN DEFAULT FALSE,
 ADD COLUMN verification_token VARCHAR(255);
 
 create table bookings (
-  id VARCHAR(9) primary key,
+  id VARCHAR(36) primary key,
   owner_id VARCHAR(9),
   title varchar(255) not null,
   type tinyint check (type in (1, 2, 3)),
