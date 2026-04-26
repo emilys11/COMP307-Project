@@ -257,11 +257,7 @@ function renderCalendar() {
 
 
     // EVENTS
-    const visibleEvents = currentUser.role === "owner"
-        ? events
-        : events.filter(e =>
-            e.members && e.members.some(m => m.email === currentUser.email)
-        );
+    const visibleEvents = events;
 
     visibleEvents.forEach(e => {
         const eventDate = new Date(e.date + "T00:00:00");
@@ -382,6 +378,8 @@ async function deleteBooking() {
     const e = currentEvent;
     if (!e) return;
 
+    console.log("CANCEL SLOT ID:", e.slot_id);
+
     const isOwner = currentUser.role === "owner";
 
     if (isOwner) {
@@ -411,7 +409,7 @@ async function deleteBooking() {
     } else {
         if (!confirm(`Cancel your booking "${e.title}"? The owner will be notified.`)) return;
 
-        const res = await fetch(`/api/slots/${e.slot_id}/cancel`, {
+        const res = await fetch(`/slots/${e.slot_id}/cancel`, {
             method: "POST",
             credentials: "include"
         });
