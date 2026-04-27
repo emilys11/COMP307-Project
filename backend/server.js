@@ -216,7 +216,7 @@ app.get("/api/bookings/owner/:id", requireLogin, (req, res) => {
         `SELECT b.title, b.type, s.id AS slot_id, s.date, s.start_time, s.end_time, b.status, s.is_available
         FROM bookings b
         JOIN slots s ON s.booking_id = b.id
-        WHERE b.owner_id = ?`,
+        WHERE b.owner_id = ? AND b.status = 'approved'`,
         [ownerId],
         (err, rows) => {
             if (err) {
@@ -419,17 +419,27 @@ app.post("/slots/:id/approve", requireLogin, (req, res) => {
 
                     const row = results2[0];
 
+                    // 1. Update booking → approved
                     con.query(
-                        "UPDATE booking_members SET status = 'invited' WHERE id = ?",
-                        [row.member_id],
-                        () => {
+                        "UPDATE bookings SET status = 'approved' WHERE id = ?",
+                        [row.booking_id],
+                        (err1) => {
+                            if (err1) {
+                                console.log("BOOKING UPDATE ERROR:", err1);
+                                return res.status(500).json({ error: "booking update failed" });
+                            }
 
-                            // update status
+                            // 2. Update member → invited
                             con.query(
                                 "UPDATE booking_members SET status = 'invited' WHERE id = ?",
                                 [row.member_id],
-                                () => {
-                                    res.json({ message: "approved (type1 → slot created)" });
+                                (err2) => {
+                                    if (err2) {
+                                        console.log("MEMBER UPDATE ERROR:", err2);
+                                        return res.status(500).json({ error: "member update failed" });
+                                    }
+
+                                    res.json({ message: "approved (type1)" });
                                 }
                             );
                         }
@@ -443,21 +453,41 @@ app.post("/slots/:id/approve", requireLogin, (req, res) => {
 app.post("/slots/:id/reject", requireLogin, (req, res) => {
     const slotId = req.params.id;
 
+    //get booking_id first
     con.query(
-        "DELETE FROM booking_members WHERE slot_id = ? AND status = 'reserved'",
+        "SELECT booking_id FROM slots WHERE id = ?",
         [slotId],
-        (err) => {
-            if (err) {
-                console.log("DB ERROR:", err);
-                return res.status(500).json({ error: "database error" });
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(400).json({ error: "slot not found" });
             }
 
-            con.query(
-                "UPDATE slots SET is_available = TRUE WHERE id = ?",
-                [slotId]
-            );
+            const bookingId = results[0].booking_id;
 
-            res.json({ message: "request rejected" });
+            //delete members
+            con.query(
+                "DELETE FROM booking_members WHERE slot_id = ?",
+                [slotId],
+                () => {
+
+                    //delete slot
+                    con.query(
+                        "DELETE FROM slots WHERE id = ?",
+                        [slotId],
+                        () => {
+
+                            //delete booking
+                            con.query(
+                                "DELETE FROM bookings WHERE id = ?",
+                                [bookingId],
+                                () => {
+                                    res.json({ message: "request rejected + cleaned" });
+                                }
+                            );
+                        }
+                    );
+                }
+            );
         }
     );
 });
@@ -570,47 +600,47 @@ app.post("/api/requests/create", requireLogin, (req, res) => {
                 }
             );
         });
-        });
-    //owner deletes slot
-    app.delete("/api/slots/:id", requireLogin, (req, res) => {
-        const slotId = req.params.id;
-        const ownerId = req.session.user.id;
+});
+//owner deletes slot
+app.delete("/api/slots/:id", requireLogin, (req, res) => {
+    const slotId = req.params.id;
+    const ownerId = req.session.user.id;
 
-        con.query(
-            `SELECT s.id FROM slots s
+    con.query(
+        `SELECT s.id FROM slots s
         JOIN bookings b ON s.booking_id = b.id
         WHERE s.id = ? AND b.owner_id = ?`,
-            [slotId, ownerId],
-            (err, results) => {
-                if (err || results.length === 0) {
-                    return res.status(403).json({ error: "slot not found" });
-                }
-
-                con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
-                    con.query("DELETE FROM slots WHERE id = ?", [slotId], (err2) => {
-                        if (err2) return res.status(500).json({ error: "slot delete failed" });
-                        res.json({ message: "slot deleted" });
-                    });
-                });
+        [slotId, ownerId],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(403).json({ error: "slot not found" });
             }
-        );
-    });
+
+            con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
+                con.query("DELETE FROM slots WHERE id = ?", [slotId], (err2) => {
+                    if (err2) return res.status(500).json({ error: "slot delete failed" });
+                    res.json({ message: "slot deleted" });
+                });
+            });
+        }
+    );
+});
 
 
-    //send to index.html(login page)
-    app.get("/", (req, res) => {
-        res.sendFile(path.join(__dirname, "../frontend/index.html"));
-    });
+//send to index.html(login page)
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/index.html"));
+});
 
-    //send to dashboard
-    app.get("/dashboard.html", (req, res) => {
-        res.sendFile(path.join(__dirname, "../frontend/dashboard.html"));
-    });
+//send to dashboard
+app.get("/dashboard.html", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/dashboard.html"));
+});
 
-    app.get("/profcalender.html", (req, res) => {
-        res.sendFile(path.join(__dirname, "../frontend/profcalendar.html"));
-    });
+app.get("/profcalender.html", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/profcalendar.html"));
+});
 
 
-    //start the server
-    app.listen(PORT);
+//start the server
+app.listen(PORT);
