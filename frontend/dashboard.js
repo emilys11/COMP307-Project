@@ -13,12 +13,12 @@
 };*/
 let currentUser = null;
 
-async function loadCurrentUser(){
-    const res = await fetch("/currentuser",{
+async function loadCurrentUser() {
+    const res = await fetch("/currentuser", {
         credentials: "include"
     });
     //something failed
-    if(res.status !== 200){
+    if (res.status !== 200) {
         window.location.href = "index.html";
         return;
     }
@@ -28,7 +28,7 @@ async function loadCurrentUser(){
     //initials for avatar img
     const emaildot = user.email.split("@")[0];
     const splits = emaildot.split(".");
-    const initials = (splits[0][0]+splits[1][0]).toUpperCase();
+    const initials = (splits[0][0] + splits[1][0]).toUpperCase();
 
     currentUser = {
         id: user.id,
@@ -37,7 +37,7 @@ async function loadCurrentUser(){
         initials: initials.toUpperCase()
     };
 
-    
+
 }
 
 let currentDate = new Date();
@@ -65,11 +65,11 @@ let events = [];
 // INIT 
 async function init() {
     await loadCurrentUser();
-    
+
     loadAvatar();
     updateWeekLabel();
     await loadEvents();
-    
+
     /*renderCalendar();*/
 
     if (currentUser.role === "owner") {
@@ -141,7 +141,7 @@ async function loadEvents() {
             ? `/api/bookings/owner/${currentUser.id}`
             : `/api/bookings/user/${currentUser.id}`;
 
-        const response = await fetch(endpoint,{credentials:"include"});
+        const response = await fetch(endpoint, { credentials: "include" });
         const data = await response.json();
 
         events = data.map(b => ({
@@ -514,10 +514,10 @@ function updateWeekLabel() {
 
 let requests = [];
 
-async function loadRequests(){
+async function loadRequests() {
     try {
         const res = await fetch(`/owner/${currentUser.id}/requests`,
-        {credentials:"include"});
+            { credentials: "include" });
 
         requests = await res.json();
         renderRequests();
@@ -531,7 +531,7 @@ function toggleRequests() {
 }
 
 function renderRequests() {
-    if(currentUser.role !== "owner") return;
+    if (currentUser.role !== "owner") return;
     const requestsBar = document.querySelector(".requests");
     if (requests.length === 0) {
         requestsBar.style.display = "none";
@@ -543,9 +543,9 @@ function renderRequests() {
     container.innerHTML = "";
 
     requests.forEach((r, index) => {
-        const date = new Date(r.date).toDateString();
-        const start = r.start_time.substring(0, 5);
-        const end = r.end_time.substring(0, 5);
+        const date = r.date ? new Date(r.date).toDateString() : "Custom request";
+        const start = r.start_time ? r.start_time.substring(0, 5) : "";
+        const end = r.end_time ? r.end_time.substring(0, 5) : "";
 
         const div = document.createElement("div");
         div.className = "request-card";
@@ -583,9 +583,11 @@ function isValidTimeRange(start, end) {
 }
 
 async function approveRequest(index) {
-    const r = requests[index];
+    const r = requests[index]; 
 
-    const res = await fetch(`/slots/${r.slot_id}/approve`, {
+    const id = r.slot_id;
+
+    const res = await fetch(`/slots/${id}/approve`, {
         method: "POST",
         credentials: "include"
     });
@@ -601,11 +603,13 @@ async function approveRequest(index) {
 }
 
 async function rejectRequest(index) {
-    if (!confirm(`Reject "${requests[index].title}" from ${requests[index].user_email}?`)) return;
-
     const r = requests[index];
 
-    const res = await fetch(`/slots/${r.slot_id}/reject`, {
+    if (!confirm(`Reject "${requests[index].title}" from ${requests[index].user_email}?`)) return;
+
+    const id = r.slot_id;
+
+    const res = await fetch(`/slots/${id}/reject`, {
         method: "POST",
         credentials: "include"
     });
@@ -691,18 +695,18 @@ function toggleDropdown() {
 }
 
 async function logout() {
-    try{
-        const res= await fetch("/logout",{
-            method:"POST",
+    try {
+        const res = await fetch("/logout", {
+            method: "POST",
             credentials: "include"
-    });
+        });
 
-    const data = await res.json();
-    alert(data.message);
+        const data = await res.json();
+        alert(data.message);
 
-    //redirect to login
-    window.location.href = "index.html";
-    } catch(err){
+        //redirect to login
+        window.location.href = "index.html";
+    } catch (err) {
         alert("logout failed");
     }
 }

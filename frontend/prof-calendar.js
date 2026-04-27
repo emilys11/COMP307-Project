@@ -146,20 +146,71 @@ function renderCalendar() {
     el.onclick = () => {
       if (!slot.isAvailable) return;
 
+      const confirmRequest = confirm(`Send request for "${slot.title}"?`);
+
+      if (!confirmRequest) return;
+
       fetch(`/slots/${slot.id}/request`, {
         credentials: "include",
         method: "POST"
       })
-      .then(res => res.json()).then(data => {
-        if (data.error) alert(data.error);
-        
-        else {
-          alert("Request sent!");
-          loadSlots();
-        }
-      });
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            alert(data.error);
+          } else {
+            alert("Request sent!");
+            loadSlots();
+          }
+        });
     };
 
     cell.appendChild(el);
   });
+}
+
+function openRequestForm() {
+  document.getElementById("request-popup").style.display = "block";
+}
+
+function closeRequestForm() {
+  document.getElementById("request-popup").style.display = "none";
+}
+
+async function submitRequest() {
+  const title = document.getElementById("req-title").value;
+  const date = document.getElementById("req-date").value;
+  const start = document.getElementById("req-start").value;
+  const end = document.getElementById("req-end").value;
+
+  if (!title || !date || !start || !end) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  const res = await fetch("/api/requests/create", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      title,
+      date,
+      start,
+      end,
+      type: 1,
+      ownerId
+    })
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    alert(data.error || "Request failed");
+    return;
+  }
+
+  alert("Request submitted!");
+  closeRequestForm();
 }
