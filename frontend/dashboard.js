@@ -378,8 +378,6 @@ async function deleteBooking() {
     const e = currentEvent;
     if (!e) return;
 
-    console.log("CANCEL SLOT ID:", e.slot_id);
-
     const isOwner = currentUser.role === "owner";
 
     if (isOwner) {
