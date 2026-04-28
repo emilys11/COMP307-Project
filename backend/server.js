@@ -213,10 +213,12 @@ app.get("/api/bookings/owner/:id", requireLogin, (req, res) => {
     const ownerId = req.params.id;
 
     con.query(
-        `SELECT b.title, b.type, s.id AS slot_id, s.date, s.start_time, s.end_time, b.status, s.is_available
+        `SELECT b.title, b.type, s.id AS slot_id, s.date, s.start_time, s.end_time, b.status, s.is_available, s.is_public,
+            u.email AS owner_email
         FROM bookings b
         JOIN slots s ON s.booking_id = b.id
-        WHERE b.owner_id = ? AND b.status = 'approved'`,
+        JOIN Users u ON b.owner_id = u.id
+        WHERE b.owner_id = ?`,
         [ownerId],
         (err, rows) => {
             if (err) {
@@ -296,10 +298,10 @@ app.get("/profs/:id/slots", requireLogin, (req, res) => {
     const ownerId = req.params.id;
 
     con.query(
-        `SELECT s.id, s.date, s.start_time, s.end_time, s.is_available, b.title
+        `SELECT s.id, s.date, s.start_time, s.end_time, s.is_available, s.is_public, b.title, b.type
          FROM slots s
          JOIN bookings b ON s.booking_id = b.id
-         WHERE b.owner_id = ?
+         WHERE b.owner_id = ? AND s.is_public = 1
          ORDER BY s.date, s.start_time`,
         [ownerId],
         (err, results) => {
@@ -496,56 +498,99 @@ app.post("/slots/:id/reject", requireLogin, (req, res) => {
 app.post("/slots/:id/cancel", requireLogin, (req, res) => {
     const slotId = req.params.id;
     const userId = req.session.user.id;
+    const type = req.body.type;
 
-    con.query(
-        "DELETE FROM booking_members WHERE slot_id = ? AND user_id = ? AND status = 'invited'",
-        [slotId, userId],
-        (err, result) => {
-            if (err || result.affectedRows === 0) {
-                console.log("error w/ cancelation:", err);
-                return res.status(400).json({ error: "cancel failed" });
+    if (type === 1) {
+        // type 1: delete the whole booking from the database
+        con.query(
+            "SELECT booking_id FROM slots WHERE id = ?",
+            [slotId],
+            (err, results) => {
+                if (err || results.length === 0) {
+                    return res.status(400).json({ error: "slot not found" });
+                }
+
+                const bookingId = results[0].booking_id;
+
+                con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
+                    con.query("DELETE FROM slots WHERE id = ?", [slotId], () => {
+                        con.query("DELETE FROM bookings WHERE id = ?", [bookingId], () => {
+                            res.json({ message: "type 1 booking deleted" });
+                        });
+                    });
+                });
             }
+        );
 
-            con.query(
-                "UPDATE slots SET is_available = TRUE WHERE id = ?",
-                [slotId]
-            );
+    } else {
+        // type 2 or 3: just remove user as member and free up the slot
+        con.query(
+            "DELETE FROM booking_members WHERE slot_id = ? AND user_id = ?",
+            [slotId, userId],
+            (err, result) => {
+                if (err || result.affectedRows === 0) {
+                    return res.status(400).json({ error: "cancel failed" });
+                }
 
-            res.json({ message: "booking cancelled" });
-        }
-    );
+                con.query(
+                    "UPDATE slots SET is_available = TRUE WHERE id = ?",
+                    [slotId],
+                    () => {
+                        res.json({ message: "booking cancelled, slot now available" });
+                    }
+                );
+            }
+        );
+    }
 });
 
 //owner creates a slot
 app.post("/api/slots/create", requireLogin, (req, res) => {
-    const { title, date, start, end, type } = req.body;
+    const { title, date, start, end, type, weeks } = req.body;
     const ownerId = req.session.user.id;
 
     const bookingId = uuidv4();
     const slotId = uuidv4();
+    const numWeeks = weeks || 1;
 
     con.query(
-        `INSERT INTO bookings (id, owner_id, title, type, status)
-        VALUES (?, ?, ?, ?, 'approved')`,
-        [bookingId, ownerId, title, type],
+        `INSERT INTO bookings (id, owner_id, title, type, status, is_recurring, recurrence_weeks)
+        VALUES (?, ?, ?, ?, 'approved', ?, ?)`,
+        [bookingId, ownerId, title, type, type === 3 ? 1 : 0, type === 3 ? numWeeks : null],
         (err) => {
             if (err) {
                 console.log("BOOKING INSERT ERROR:", err);
                 return res.status(500).json({ error: err.message });
             }
 
-            con.query(
-                `INSERT INTO slots (id, booking_id, date, start_time, end_time, is_available)
-                VALUES (?, ?, ?, ?, ?, TRUE)`,
-                [slotId, bookingId, date, start, end],
-                (err2) => {
-                    if (err2) {
-                        console.log("SLOT INSERT ERROR:", err2);
-                        return res.status(500).json({ error: err2.message });
+            // create a slot for each week
+            const slotInserts = [];
+            for (let i = 0; i < numWeeks; i++) {
+                const slotDate = new Date(date + "T00:00:00");
+                slotDate.setDate(slotDate.getDate() + i * 7);
+                const slotDateStr = slotDate.toISOString().split("T")[0];
+                slotInserts.push([uuidv4(), bookingId, slotDateStr, start, end, true]);
+            }
+
+            // insert all slots
+            let completed = 0;
+            slotInserts.forEach(slot => {
+                con.query(
+                    `INSERT INTO slots (id, booking_id, date, start_time, end_time, is_available)
+                    VALUES (?, ?, ?, ?, ?, ?)`,
+                    slot,
+                    (err2) => {
+                        if (err2) {
+                            console.log("SLOT INSERT ERROR:", err2);
+                            return res.status(500).json({ error: err2.message });
+                        }
+                        completed++;
+                        if (completed === slotInserts.length) {
+                            res.json({ message: "slots created", bookingId });
+                        }
                     }
-                    res.json({ message: "slot created", slotId, bookingId });
-                }
-            );
+                );
+            });
         }
     );
 });
@@ -562,7 +607,7 @@ app.post("/api/requests/create", requireLogin, (req, res) => {
 
     con.query(
         `INSERT INTO bookings (id, owner_id, title, type, status)
-   VALUES (?, ?, ?, ?, 'pending')`,
+        VALUES (?, ?, ?, ?, 'pending')`,
         [bookingId, ownerId, title, 1],
         (errBooking) => {
 
@@ -574,7 +619,7 @@ app.post("/api/requests/create", requireLogin, (req, res) => {
             // create slot with requested time
             con.query(
                 `INSERT INTO slots (id, booking_id, date, start_time, end_time, is_available)
-   VALUES (?, ?, ?, ?, ?, FALSE)`,
+                VALUES (?, ?, ?, ?, ?, FALSE)`,
                 [slotId, bookingId, date, start + ":00", end + ":00"],
                 (errSlot) => {
 
@@ -586,7 +631,7 @@ app.post("/api/requests/create", requireLogin, (req, res) => {
                     // link user to this slot
                     con.query(
                         `INSERT INTO booking_members (id, booking_id, slot_id, user_id, status)
-       VALUES (?, ?, ?, ?, 'reserved')`,
+                        VALUES (?, ?, ?, ?, 'reserved')`,
                         [requestId, bookingId, slotId, userId],
                         (err2) => {
                             if (err2) {
@@ -601,13 +646,13 @@ app.post("/api/requests/create", requireLogin, (req, res) => {
             );
         });
 });
-//owner deletes slot
-app.delete("/api/slots/:id", requireLogin, (req, res) => {
+
+app.post("/api/slots/:id/toggleprivacy", requireLogin, (req, res) => {
     const slotId = req.params.id;
     const ownerId = req.session.user.id;
 
     con.query(
-        `SELECT s.id FROM slots s
+        `SELECT s.is_public FROM slots s
         JOIN bookings b ON s.booking_id = b.id
         WHERE s.id = ? AND b.owner_id = ?`,
         [slotId, ownerId],
@@ -616,10 +661,43 @@ app.delete("/api/slots/:id", requireLogin, (req, res) => {
                 return res.status(403).json({ error: "slot not found" });
             }
 
+            const newValue = !results[0].is_public;
+
+            con.query(
+                "UPDATE slots SET is_public = ? WHERE id = ?",
+                [newValue, slotId],
+                (err2) => {
+                    if (err2) return res.status(500).json({ error: "update failed" });
+                    res.json({ message: "privacy toggled", is_public: newValue });
+                }
+            );
+        }
+    );
+});
+
+//owner deletes slot
+app.delete("/api/slots/:id", requireLogin, (req, res) => {
+    const slotId = req.params.id;
+    const ownerId = req.session.user.id;
+
+    con.query(
+        `SELECT s.id, s.booking_id FROM slots s
+        JOIN bookings b ON s.booking_id = b.id
+        WHERE s.id = ? AND b.owner_id = ?`,
+        [slotId, ownerId],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(403).json({ error: "slot not found" });
+            }
+
+            const bookingId = results[0].booking_id;
+
             con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
-                con.query("DELETE FROM slots WHERE id = ?", [slotId], (err2) => {
-                    if (err2) return res.status(500).json({ error: "slot delete failed" });
-                    res.json({ message: "slot deleted" });
+                con.query("DELETE FROM slots WHERE id = ?", [slotId], () => {
+                    con.query("DELETE FROM bookings WHERE id = ?", [bookingId], (err2) => {
+                        if (err2) return res.status(500).json({ error: "delete failed" });
+                        res.json({ message: "slot and booking deleted" });
+                    });
                 });
             });
         }

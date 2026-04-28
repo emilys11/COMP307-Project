@@ -31,6 +31,7 @@ create table slots (
   start_time time not null,
   end_time time not null,
   is_available boolean default true,
+  is_public boolean default false,
   foreign key (booking_id) references bookings(id)
 );
 
