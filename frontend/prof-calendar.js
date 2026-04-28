@@ -13,6 +13,7 @@ function loadSlots() {
   fetch(`/profs/${ownerId}/slots`, { credentials: "include" })
     .then(res => res.json())
     .then(data => {
+      console.log("slots from server:", data);
       console.log("REAL slots:", data);
 
       slots = data.map(slot => ({

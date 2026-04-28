@@ -29,8 +29,7 @@
                 </div>
                 <div id="dropdown" class="dropdown hidden">
                     <p>Settings</p>
-                    <p>Help</p>
-                    <p onclick="logout()">Logout</p>
+                    <p onclick="logout()">Log Out</p>
                 </div>
             </div>
         </div>
@@ -59,53 +58,63 @@
         </button>
     </div>
 
-    <!-- CALENDAR GRID -->
-    <div class="calendar-container">
-        <div id="calendar" class="calendar"></div>
+    <!-- CALENDAR + SIDEBAR WRAPPER -->
+    <div class="calendar-wrapper">
 
-        <!-- POPUP -->
-        <div id="popup" class="popup hidden">
+        <!-- UPCOMING SIDEBAR -->
+        <div class="upcoming-sidebar">
+            <h3 class="upcoming-title">Upcoming Appointments</h3>
+            <div id="upcoming-list"></div>
+        </div>
 
-            <div class="popup-header">
+        <!-- CALENDAR GRID -->
+        <div class="calendar-container">
+            <div id="calendar" class="calendar"></div>
 
-                <!-- LEFT SIDE -->
-                <div class="popup-left">
-                    <div id="owner-actions">
-                        <button class="action-btn" title="Edit Privacy">
-                            <img src="assets/visible.svg" class="popupImg">
+            <!-- POPUP -->
+            <div id="popup" class="popup hidden">
+
+                <div class="popup-header">
+
+                    <!-- LEFT SIDE -->
+                    <div class="popup-left">
+                        <div id="owner-actions">
+                            <button class="action-btn" title="Edit Privacy" onclick="togglePrivacy()">
+                                <img src="assets/visibile_off.svg" class="popupImg">
+                            </button>
+                            <button class="action-btn" title="Invite URL">
+                                <img src="assets/link.svg" class="popupImg">
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT SIDE -->
+                    <div class="popup-right">
+                        <button class="action-btn" title="Edit">
+                            <img src="assets/edit.svg" class="popupImg">
                         </button>
-                        <button class="action-btn" title="Invite URL">
-                            <img src="assets/link.svg" class="popupImg">
+                        <button class="action-btn" title="Delete" onclick="deleteBooking()">
+                            <img src="assets/delete.svg" class="popupImg">
+                        </button>
+
+                        <button class="action-btn" onclick="closePopup()">
+                            <img src="assets/close.svg" class="popupImg">
                         </button>
                     </div>
+
                 </div>
 
-                <!-- RIGHT SIDE -->
-                <div class="popup-right">
-                    <button class="action-btn" title="Edit">
-                        <img src="assets/edit.svg" class="popupImg">
-                    </button>
-                    <button class="action-btn" title="Delete" onclick="deleteBooking()">
-                        <img src="assets/delete.svg" class="popupImg">
-                    </button>
+                <h3 id="popup-title"></h3>
+                <p id="popup-time"></p>
+                <div id="popup-people"></div>
 
-                    <button class="action-btn" onclick="closePopup()">
-                        <img src="assets/close.svg" class="popupImg">
-                    </button>
+                <div id="popup-export" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
+                    <span style="font-size: 15px; margin: 5px;">Export to:</span>
+                    <button class="export-btn google-btn" onclick="exportToGoogle()">Google Calendar</button>
+                    <button class="export-btn outlook-btn" onclick="exportToOutlook()">Outlook Calendar</button>
                 </div>
 
             </div>
-
-            <h3 id="popup-title"></h3>
-            <p id="popup-time"></p>
-            <div id="popup-people"></div>
-
-            <div id="popup-export" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
-                <span style="font-size: 15px; margin: 5px;">Export to:</span>
-                <button class="export-btn google-btn" onclick="exportToGoogle()">Google Calendar</button>
-                <button class="export-btn outlook-btn" onclick="exportToOutlook()">Outlook Calendar</button>
-            </div>
-
         </div>
     </div>
 
@@ -131,13 +140,19 @@
             <label>Booking Type</label>
             <div class="slot-type-options">
                 <label>
-                    <input type="radio" name="slot-type" value="2" checked>
+                    <input type="radio" name="slot-type" value="2" checked onclick="toggleRecurring()">
                     Group Meeting
                 </label>
                 <label>
-                    <input type="radio" name="slot-type" value="3">
+                    <input type="radio" name="slot-type" value="3" onclick="toggleRecurring()">
                     Office Hours
                 </label>
+            </div>
+
+            <!-- only shows when office hours is selected -->
+            <div id="recurring-weeks-div" style="display:none;">
+                <label>Number of weeks to repeat</label>
+                <input type="number" id="slot-weeks" min="1" max="52" placeholder="e.g. 12">
             </div>
 
             <div id="create-slot-error" style="color:red; font-size:13px; display:none;"></div>

@@ -42,6 +42,7 @@ async function loadCurrentUser() {
 
 let currentDate = new Date();
 let events = [];
+let visibleEvents = [];
 
 // MOCK EVENTS
 /*const events = [
@@ -69,8 +70,6 @@ async function init() {
     loadAvatar();
     updateWeekLabel();
     await loadEvents();
-
-    /*renderCalendar();*/
 
     if (currentUser.role === "owner") {
         document.getElementById("create-slot-btn").style.display = "inline-block";
@@ -149,7 +148,10 @@ async function loadEvents() {
             date: b.date.split("T")[0],
             start: b.start_time.substring(0, 5),
             end: b.end_time.substring(0, 5),
-            isAvailable: b.is_available, // only relevant for owner slots
+            isAvailable: b.is_available,
+            isPublic: b.is_public === 1 || b.is_public === true,
+            status: b.status,
+            type: b.type,
             slot_id: b.slot_id,
             owner: { name: b.owner_name || "", email: b.owner_email || "" },
             members: b.members || []
@@ -173,9 +175,54 @@ async function loadEvents() {
             }
         ];
     } finally {
-        renderCalendar(); // always render 
+        renderCalendar();
+        renderUpcoming();
     }
 }
+
+//UPCOMING BOOKING LIST
+function renderUpcoming() {
+    const container = document.getElementById("upcoming-list");
+    if (!container) return;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(today.getDate() + 7);
+
+    // filter to only booked/approved events in the next 7 days
+    const upcoming = visibleEvents.filter(e => {
+        const eventDate = new Date(e.date + "T00:00:00");
+        if (eventDate < today || eventDate > nextWeek) return false;
+        return true; // both owners and users are already filtered correctly by visibleEvents
+    });
+
+    // sort by date then start time
+    upcoming.sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return a.start.localeCompare(b.start);
+    });
+
+    container.innerHTML = "";
+
+    if (upcoming.length === 0) {
+        container.innerHTML = `<p class="upcoming-empty">No upcoming appointments</p>`;
+        return;
+    }
+
+    upcoming.forEach(e => {
+        const card = document.createElement("div");
+        card.className = "upcoming-card";
+        card.innerHTML = `
+        <div class="upcoming-card-title">${e.title}</div>
+        <div class="upcoming-card-time">${new Date(e.date + "T00:00:00").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })}</div>
+        <div class="upcoming-card-time">${e.start} - ${e.end}</div>
+        `;
+        card.onclick = () => openBookingPopup(e);
+        container.appendChild(card);
+    });
+}
+
 
 // CALENDAR 
 function renderCalendar() {
@@ -257,7 +304,7 @@ function renderCalendar() {
 
 
     // EVENTS
-    const visibleEvents = events;
+    visibleEvents = events;
 
     visibleEvents.forEach(e => {
         const eventDate = new Date(e.date + "T00:00:00");
@@ -323,6 +370,12 @@ function openBookingPopup(e) {
         document.getElementById("owner-actions").style.display = "none";
     } else {
         document.getElementById("owner-actions").style.display = "flex";
+
+        const privacyBtn = document.querySelector("#owner-actions button[title='Edit Privacy']");
+        if (privacyBtn) {
+            privacyBtn.title = e.isPublic ? "Make Private" : "Make Public";
+            privacyBtn.querySelector("img").src = e.isPublic ? "assets/visible.svg" : "assets/visibile_off.svg";
+        }
     }
 
     // RENDER PEOPLE
@@ -368,9 +421,39 @@ function openBookingPopup(e) {
     document.getElementById("popup").classList.remove("hidden");
 }
 
+
 function closePopup() {
     document.querySelector(".calendar-container").style.overflowY = "scroll";
     document.getElementById("popup").classList.add("hidden");
+}
+
+
+async function togglePrivacy() {
+    const e = currentEvent;
+    if (!e) return;
+
+    const res = await fetch(`/api/slots/${e.slot_id}/toggleprivacy`, {
+        method: "POST",
+        credentials: "include"
+    });
+
+    if (!res.ok) {
+        alert("Failed to update privacy");
+        return;
+    }
+
+    const data = await res.json();
+
+    e.isPublic = data.is_public;
+
+    // update button icon immediately
+    const privacyBtn = document.querySelector("#owner-actions button[title='Edit Privacy'], #owner-actions button[title='Make Private'], #owner-actions button[title='Make Public']");
+    if (privacyBtn) {
+        privacyBtn.title = e.isPublic ? "Make Private" : "Make Public";
+        privacyBtn.querySelector("img").src = e.isPublic ? "assets/visible.svg" : "assets/visibile_off.svg";
+    }
+
+    await loadEvents();
 }
 
 
@@ -383,6 +466,16 @@ async function deleteBooking() {
     if (isOwner) {
         if (!confirm(`Delete "${e.title}"? Any users who reserved this slot will be notified.`)) return;
 
+        if (e.members && e.members.length > 0) {
+            e.members.forEach(m => {
+                const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
+                const body = encodeURIComponent(
+                    `Hi ${m.name || m.email},\n\nYour booking "${e.title}" on ${e.date} from ${e.start} to ${e.end} has been cancelled by the owner.\n\nPlease visit MeetMe McGill to book a new slot.\n\nMeetMe McGill`
+                );
+                window.open(`mailto:${m.email}?subject=${subject}&body=${body}`);
+            });
+        }
+
         const res = await fetch(`/api/slots/${e.slot_id}`, {
             method: "DELETE",
             credentials: "include"
@@ -394,22 +487,21 @@ async function deleteBooking() {
             return;
         }
 
-        if (e.members && e.members.length > 0) {
-            e.members.forEach(m => {
-                const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
-                const body = encodeURIComponent(
-                    `Hi ${m.name || m.email},\n\nYour booking "${e.title}" on ${e.date} from ${e.start} to ${e.end} has been cancelled by the owner.\n\nPlease visit MeetMe McGill to book a new slot.\n\nMeetMe McGill`
-                );
-                window.open(`mailto:${m.email}?subject=${subject}&body=${body}`);
-            });
-        }
-
     } else {
         if (!confirm(`Cancel your booking "${e.title}"? The owner will be notified.`)) return;
 
+        // notify owner
+        const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
+        const body = encodeURIComponent(
+            `Hi ${e.owner.name || e.owner.email},\n\n${currentUser.email} has cancelled their booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nMeetMe McGill`
+        );
+        window.open(`mailto:${e.owner.email}?subject=${subject}&body=${body}`);
+
         const res = await fetch(`/slots/${e.slot_id}/cancel`, {
             method: "POST",
-            credentials: "include"
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: e.type })  // pass type to backend
         });
 
         if (!res.ok) {
@@ -417,12 +509,6 @@ async function deleteBooking() {
             alert(data.error || "Cancel failed");
             return;
         }
-
-        const subject = encodeURIComponent(`Booking Cancelled: ${e.title}`);
-        const body = encodeURIComponent(
-            `Hi ${e.owner.name || e.owner.email},\n\n${currentUser.email} has cancelled their booking "${e.title}" on ${e.date} from ${e.start} to ${e.end}.\n\nThe slot is now available again.\n\nMeetMe McGill`
-        );
-        window.open(`mailto:${e.owner.email}?subject=${subject}&body=${body}`);
     }
 
     closePopup();
@@ -583,7 +669,7 @@ function isValidTimeRange(start, end) {
 }
 
 async function approveRequest(index) {
-    const r = requests[index]; 
+    const r = requests[index];
 
     const id = r.slot_id;
 
@@ -632,6 +718,8 @@ function openCreateSlot() {
     document.getElementById("slot-end").value = "";
     document.getElementById("create-slot-error").style.display = "none";
     document.querySelector('input[name="slot-type"][value="2"]').checked = true;
+    document.getElementById("slot-weeks").value = "";
+    document.getElementById("recurring-weeks-div").style.display = "none";
 
     // center + show popup
     const calContainer = document.querySelector(".calendar-container");
@@ -650,17 +738,31 @@ function closeCreateSlot() {
     document.getElementById("create-slot-popup").classList.add("hidden");
 }
 
+function toggleRecurring() {
+    const type = document.querySelector('input[name="slot-type"]:checked').value;
+    const recurringDiv = document.getElementById("recurring-weeks-div");
+    recurringDiv.style.display = type === "3" ? "block" : "none";
+}
+
 async function submitCreateSlot() {
+    console.log("submitCreateSlot called");
     const title = document.getElementById("slot-title").value.trim();
     const date = document.getElementById("slot-date").value;
     const start = document.getElementById("slot-start").value;
     const end = document.getElementById("slot-end").value;
     const type = document.querySelector('input[name="slot-type"]:checked').value;
+    const weeks = document.getElementById("slot-weeks").value;
     const errorDiv = document.getElementById("create-slot-error");
 
-    // VALIDATE
     if (!title || !date || !start || !end) {
         errorDiv.innerText = "Please fill in all fields.";
+        errorDiv.style.display = "block";
+        return;
+    }
+
+    // require weeks if office hours
+    if (type === "3" && (!weeks || weeks < 1)) {
+        errorDiv.innerText = "Please enter the number of weeks for office hours.";
         errorDiv.style.display = "block";
         return;
     }
@@ -675,12 +777,20 @@ async function submitCreateSlot() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, date, start, end, type: parseInt(type) })
+        body: JSON.stringify({
+            title,
+            date,
+            start,
+            end,
+            type: parseInt(type),
+            weeks: type === "3" ? parseInt(weeks) : 1  // default 1 week for non-office hours
+        })
     });
 
     if (!res.ok) {
-        const data = await res.json();
-        errorDiv.innerText = data.error || "Failed to create slot.";
+        const text = await res.text();
+        console.log("server error:", text);
+        errorDiv.innerText = "Failed to create slot.";
         errorDiv.style.display = "block";
         return;
     }
@@ -688,6 +798,7 @@ async function submitCreateSlot() {
     closeCreateSlot();
     await loadEvents();
 }
+
 
 // DROPDOWN
 function toggleDropdown() {
