@@ -61,7 +61,7 @@ function renderCalendar() {
   const weekStart = getStartOfWeek(currentDate);
 
   const START_HOUR = 8;
-  const TOTAL_HOURS = 10;
+  const TOTAL_HOURS = 12;
   const CELL_HEIGHT = 60;
 
   cal.appendChild(document.createElement("div"));

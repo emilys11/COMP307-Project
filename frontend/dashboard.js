@@ -136,11 +136,9 @@ function loadAvatar() {
 // LOAD EVENTS FROM BACKEND
 async function loadEvents() {
     try {
-        const endpoint = currentUser.role === "owner"
-            ? `/api/bookings/owner/${currentUser.id}`
-            : `/api/bookings/user/${currentUser.id}`;
+        const endpoint = currentUser.role === "owner" ? `/api/bookings/owner/${currentUser.id}` : `/api/bookings/user/${currentUser.id}`;
 
-        const response = await fetch(endpoint, { credentials: "include" });
+        const response = await fetch(endpoint,{credentials: "include"});
         const data = await response.json();
 
         events = data.map(b => ({
@@ -476,10 +474,7 @@ async function deleteBooking() {
             });
         }
 
-        const res = await fetch(`/api/slots/${e.slot_id}`, {
-            method: "DELETE",
-            credentials: "include"
-        });
+        const res = await fetch(`/api/slots/${e.slot_id}`,{method: "DELETE",credentials: "include"});
 
         if (!res.ok) {
             const data = await res.json();
@@ -675,7 +670,9 @@ async function approveRequest(index) {
 
     const res = await fetch(`/slots/${id}/approve`, {
         method: "POST",
-        credentials: "include"
+        credentials: "include",
+        headers:{"Content-Type": "application/json"},
+        body: JSON.stringify({requestId: r.request_id})
     });
 
     if (!res.ok) {
