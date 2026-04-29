@@ -219,7 +219,7 @@ app.get("/api/bookings/owner/:id", requireLogin, (req, res) => {
         FROM bookings b
         JOIN slots s ON s.booking_id = b.id
         JOIN Users u ON b.owner_id = u.id
-        WHERE b.owner_id = ?`,
+        WHERE b.owner_id = ? AND b.status = 'approved'`,
         [ownerId],
         (err, rows) => {
             if (err) {
@@ -241,7 +241,7 @@ app.get("/api/bookings/user/:id", requireLogin, (req, res) => {
         FROM booking_members bm
         JOIN bookings b ON bm.booking_id = b.id
         JOIN slots s ON bm.slot_id = s.id
-        WHERE bm.user_id = ? AND b.status = 'approved';`,
+        WHERE bm.user_id = ? AND b.status = 'approved' AND bm.status = 'invited';`,
         [userId],
         (err, results) => {
             if (err) {
