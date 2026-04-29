@@ -352,9 +352,8 @@ app.post("/slots/:id/request", requireLogin, (req, res) => {
 
 app.post("/slots/:id/approve", requireLogin, (req, res) => {
     const slotId = req.params.id;
-    const {requestId} = req.body;
-    console.log("slotId:", slotId, "requestId:", requestId);
-    //first, check if this is a normal slot request
+    const { requestId } = req.body;
+
     con.query(
         `SELECT bm.id AS member_id, bm.booking_id, bm.slot_id, u.email, b.title, s.date, s.start_time, s.end_time
         FROM booking_members bm
@@ -363,67 +362,102 @@ app.post("/slots/:id/approve", requireLogin, (req, res) => {
         LEFT JOIN slots s ON bm.slot_id = s.id
         WHERE bm.slot_id = ? AND bm.status = 'reserved'`,
         [slotId],
-        async (err, results) => {
+        (err, results) => {
+            if (err) {
+                console.log("APPROVE SELECT ERROR:", err);
+                return res.status(500).json({ error: "database error" });
+            }
 
-            //CASE 1: NORMAL SLOT (Type 3)
+            // CASE 1: slot-based request
             if (results && results.length > 0) {
                 const row = results[0];
 
                 con.query(
                     "UPDATE booking_members SET status = 'invited' WHERE id = ?",
                     [row.member_id],
-                    () => {
+                    (err1) => {
+                        if (err1) return res.status(500).json({ error: "member update failed" });
+
                         con.query(
                             "UPDATE bookings SET status = 'approved' WHERE id = ?",
                             [row.booking_id],
-                            () => {
-                                res.json({message:"approved slot"});
+                            async (err2) => {
+                                if (err2) return res.status(500).json({ error: "booking update failed" });
+
+                                try {
+                                    await transporter.sendMail({
+                                        from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
+                                        to: row.email,
+                                        subject: "Booking Approved",
+                                        html: `
+                                            <h2>Your booking was approved!</h2>
+                                            <p><strong>Title:</strong> ${row.title}</p>
+                                            <p><strong>Date:</strong> ${row.date}</p>
+                                            <p><strong>Time:</strong> ${row.start_time} - ${row.end_time}</p>
+                                        `
+                                    });
+                                } catch (emailErr) {
+                                    console.log("APPROVAL EMAIL ERROR:", emailErr);
+                                }
+
+                                res.json({ message: "approved slot + email sent" });
                             }
-                        )
+                        );
                     }
                 );
                 return;
             }
 
-            //CASE 2: TYPE 1 (no slot)
-            //const requestId = req.params.id;
-
+            // CASE 2: Type 1 request
             con.query(
-                `SELECT bm.id AS member_id, bm.booking_id, u.email, b.title
+                `SELECT bm.id AS member_id, bm.booking_id, u.email, b.title, s.date, s.start_time, s.end_time
                 FROM booking_members bm
                 JOIN Users u ON bm.user_id = u.id
                 JOIN bookings b ON bm.booking_id = b.id
+                LEFT JOIN slots s ON bm.slot_id = s.id
                 WHERE bm.id = ? AND bm.status = 'reserved'`,
                 [requestId],
-                (err2, results2) => {
+                (err3, results2) => {
+                    if (err3) {
+                        console.log("TYPE1 APPROVE SELECT ERROR:", err3);
+                        return res.status(500).json({ error: "database error" });
+                    }
 
                     if (!results2 || results2.length === 0) {
-                        return res.status(400).json({error: "request not found"});
+                        return res.status(400).json({ error: "request not found" });
                     }
 
                     const row = results2[0];
 
-                    // 1. Update booking → approved
                     con.query(
                         "UPDATE bookings SET status = 'approved' WHERE id = ?",
                         [row.booking_id],
-                        (err1) => {
-                            if (err1) {
-                                console.log("BOOKING UPDATE ERROR:", err1);
-                                return res.status(500).json({error: "booking update failed"});
-                            }
+                        (err4) => {
+                            if (err4) return res.status(500).json({ error: "booking update failed" });
 
-                            // 2. Update member → invited
                             con.query(
                                 "UPDATE booking_members SET status = 'invited' WHERE id = ?",
                                 [row.member_id],
-                                (err2) => {
-                                    if (err2) {
-                                        console.log("MEMBER UPDATE ERROR:", err2);
-                                        return res.status(500).json({error: "member update failed"});
+                                async (err5) => {
+                                    if (err5) return res.status(500).json({ error: "member update failed" });
+
+                                    try {
+                                        await transporter.sendMail({
+                                            from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
+                                            to: row.email,
+                                            subject: "Meeting Request Approved",
+                                            html: `
+                                                <h2>Your meeting request was approved!</h2>
+                                                <p><strong>Title:</strong> ${row.title}</p>
+                                                <p><strong>Date:</strong> ${row.date}</p>
+                                                <p><strong>Time:</strong> ${row.start_time} - ${row.end_time}</p>
+                                            `
+                                        });
+                                    } catch (emailErr) {
+                                        console.log("TYPE1 APPROVAL EMAIL ERROR:", emailErr);
                                     }
 
-                                    res.json({message: "approved (type1)"});
+                                    res.json({ message: "approved type1 + email sent" });
                                 }
                             );
                         }
