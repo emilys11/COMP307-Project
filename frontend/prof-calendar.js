@@ -58,7 +58,7 @@ async function init() {
   updateWeekLabel();
   loadSlots();
 
-  document.getElementById("profName").innerText = "Professor Calendar";
+  document.getElementById("profName").innerText = "Available Booking Slots";
 }
 
 document.addEventListener("DOMContentLoaded", init);
