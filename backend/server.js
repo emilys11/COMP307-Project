@@ -624,7 +624,7 @@ app.post("/api/slots/create", requireLogin, (req, res) => {
 
     con.query(
         `INSERT INTO bookings (id, owner_id, title, type, status, is_recurring, recurrence_weeks)
-        VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
+        VALUES (?, ?, ?, ?, 'approved', ?, ?)`,
         [bookingId, ownerId, title, type, type === 3 ? 1 : 0, type === 3 ? numWeeks : null],
         (err) => {
             if (err) {
