@@ -8,9 +8,32 @@
 
 <body>
 
+  <nav class="navbar">
+    <div class="left">
+      <img src="favicon.png" class="logo"> MeetMe McGill
+    </div>
+
+    <div class="right">
+      <button onclick="window.location.href='dashboard.html'">
+        <img src="assets/home.svg" class="home">
+      </button>
+
+      <div class="profile" onclick="toggleDropdown()">
+        <div class="avatar">
+          <span id="avatar-initials"></span>
+        </div>
+
+        <div id="dropdown" class="dropdown hidden">
+          <p>Settings</p>
+          <p onclick="logout()">Log Out</p>
+        </div>
+      </div>
+    </div>
+  </nav>
+
   <!-- HEADER -->
   <div style="
-    background: rgb(209, 23, 23);
+    background: #cf4037;
     color: white;
     padding: 15px;
     display: flex;
@@ -51,16 +74,16 @@
   </div>
 
   <div class="calendar-header">
-  <button onclick="prevWeek()">
-    <img src="assets/arrow_left.svg" class="arrow">
-  </button>
+    <button onclick="prevWeek()">
+      <img src="assets/arrow_left.svg" class="arrow">
+    </button>
 
-  <h2 id="week-label"></h2>
+    <h2 id="week-label"></h2>
 
-  <button onclick="nextWeek()">
-    <img src="assets/arrow_right.svg" class="arrow">
-  </button>
-</div>
+    <button onclick="nextWeek()">
+      <img src="assets/arrow_right.svg" class="arrow">
+    </button>
+  </div>
 
   <!-- CALENDAR -->
   <div class="calendar-container">

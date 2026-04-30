@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <title>Select Owner</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -7,29 +8,50 @@
   <link rel="stylesheet" href="owners.css">
   <link rel="icon" type="image/png" href="favicon.png">
 </head>
+
 <body>
 
-<div class="header">
-  <a href="dashboard.html">
-    <button class="back-btn">← Back</button>
-  </a>
+  <nav class="navbar">
+    <div class="left">
+      <img src="favicon.png" class="logo"> MeetMe McGill
+    </div>
 
-  <h2>Select a Professor</h2>
+    <div class="right">
+      <button onclick="window.location.href='dashboard.html'">
+        <img src="assets/home.svg" class="home">
+      </button>
 
-  <div style="width: 60px;"></div>
-</div>
+      <div class="profile" onclick="toggleDropdown()">
+        <div class="avatar" id="avatar-display">
+          <span id="avatar-initials"></span>
+        </div>
 
-<div class="search-bar">
-  <span class="material-icons">search</span>
-  <input 
-    type="text" 
-    id="searchInput" 
-    placeholder="Search professor by name..."
-  />
-</div>
+        <div id="dropdown" class="dropdown hidden">
+          <p>Settings</p>
+          <p onclick="logout()">Log Out</p>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="header">
+    <a href="dashboard.html">
+      <button class="back-btn">← Back</button>
+    </a>
+
+    <h2>Select a Professor</h2>
+
+    <div style="width: 60px;"></div>
+  </div>
+
+  <div class="search-bar">
+    <span class="material-icons">search</span>
+    <input type="text" id="searchInput" placeholder="Search professor by name..." />
+  </div>
 
   <div id="ownersList"></div>
 
   <script src="owners.js"></script>
 </body>
+
 </html>

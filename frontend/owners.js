@@ -12,6 +12,16 @@ async function requireLogin() {
     return false;
   }
 
+  const user = await res.json();
+
+  const emaildot = user.email.split("@")[0];
+  const splits = emaildot.split(".");
+  const initials = splits.length >= 2
+    ? (splits[0][0] + splits[1][0]).toUpperCase()
+    : emaildot[0].toUpperCase();
+
+  document.getElementById("avatar-initials").innerText = initials;
+
   return true;
 }
 
@@ -121,3 +131,17 @@ searchInput.addEventListener("input", () => {
 
   renderOwners(filteredOwners);
 });
+
+
+function toggleDropdown() {
+  document.getElementById("dropdown").classList.toggle("hidden");
+}
+
+async function logout() {
+  await fetch("/logout", {
+    method: "POST",
+    credentials: "include"
+  });
+
+  window.location.href = "index.html";
+}

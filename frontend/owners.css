@@ -1,6 +1,6 @@
 /* HEADER */
 .header {
-  background: rgb(209, 23, 23);
+  background: #cf4037;
   color: white;
   padding: 15px;
   display: flex;
@@ -75,4 +75,84 @@
 
 .calendar-icon {
   filter: brightness(0);
+}
+
+
+/* NAVBAR */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 3px;
+  background: #cf4037;
+  border-bottom: 1px solid #ddd;
+}
+
+.logo {
+  width: 48px;
+  height: auto;
+  background-color: #cf4037;
+  border-radius: 50px;
+}
+
+.left {
+  font-weight: bold;
+  font-size: larger;
+  letter-spacing: 0.5px;
+  color: white;
+  align-items: center;
+  display: flex;
+  padding: 4px 6px;
+  gap: 8px;
+}
+
+.right {
+  display: flex;
+  padding: 4px 6px;
+  gap: 10px;
+  align-items: center;
+}
+
+.home {
+  width: 40px;
+}
+
+.right button {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.right button:hover {
+  background-color: #e299947e;
+  border-radius: 50px;
+}
+
+.avatar {
+  background: #4285F4;
+  color: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dropdown {
+  position: absolute;
+  right: 10px;
+  top: 79px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 10px;
+  z-index: 10;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none;
 }

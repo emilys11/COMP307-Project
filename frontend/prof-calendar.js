@@ -16,7 +16,18 @@ async function loadCurrentUser() {
     return false;
   }
 
-  currentUser = await res.json();
+  const user = await res.json();
+
+  currentUser = user;
+
+  const emaildot = user.email.split("@")[0];
+  const splits = emaildot.split(".");
+  const initials = splits.length >= 2
+    ? (splits[0][0] + splits[1][0]).toUpperCase()
+    : emaildot[0].toUpperCase();
+
+  document.getElementById("avatar-initials").innerText = initials;
+
   return true;
 }
 
@@ -257,4 +268,17 @@ function updateWeekLabel() {
 
   document.getElementById("week-label").innerText =
     `${start.toDateString()} - ${end.toDateString()}`;
+}
+
+function toggleDropdown() {
+  document.getElementById("dropdown").classList.toggle("hidden");
+}
+
+async function logout() {
+  await fetch("/logout", {
+    method: "POST",
+    credentials: "include"
+  });
+
+  window.location.href = "index.html";
 }
