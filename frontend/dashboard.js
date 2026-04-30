@@ -818,3 +818,12 @@ async function logout() {
         alert("logout failed");
     }
 }
+
+function emailUser(email) {
+    if (!email) {
+        alert("No email available.");
+        return;
+    }
+
+    window.location.href = `mailto:${email}`;
+}

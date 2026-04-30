@@ -237,10 +237,11 @@ app.get("/api/bookings/user/:id", requireLogin, (req, res) => {
     const userId = req.params.id;
 
     con.query(
-        `SELECT b.title, b.type, s.id AS slot_id,s.date, s.start_time, s.end_time,b.status
+        `SELECT b.title, b.type, s.id AS slot_id,s.date, s.start_time, s.end_time,b.status, owner.email AS owner_email
         FROM booking_members bm
         JOIN bookings b ON bm.booking_id = b.id
         JOIN slots s ON bm.slot_id = s.id
+        JOIN Users owner ON b.owner_id = owner.id
         WHERE bm.user_id = ? AND b.status = 'approved' AND bm.status = 'invited';`,
         [userId],
         (err, results) => {
