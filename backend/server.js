@@ -315,9 +315,15 @@ app.post("/slots/:id/request", requireLogin, (req, res) => {
     const slotId = req.params.id;
     const userId = req.session.user.id;
 
-    //check the slot is available
     con.query(
-        "SELECT * FROM slots WHERE id = ? AND is_available = TRUE",
+        `SELECT 
+            s.*, 
+            b.type, 
+            b.owner_id,
+            b.title
+        FROM slots s
+        JOIN bookings b ON s.booking_id = b.id
+        WHERE s.id = ? AND s.is_available = TRUE`,
         [slotId],
         (err, results) => {
             if (err || results.length === 0) {
@@ -325,25 +331,72 @@ app.post("/slots/:id/request", requireLogin, (req, res) => {
             }
 
             const slot = results[0];
-            const memberId = uuidv4();
 
+            // prevent same user from booking same slot twice
             con.query(
-                `INSERT INTO booking_members (id, booking_id, slot_id, user_id, status)
-                VALUES (?, ?, ?, ?, 'reserved')`,
-                [memberId, slot.booking_id, slotId, userId],
-                (err2) => {
-                    if (err2) {
-                        console.log("DB ERROR:", err2);
-                        return res.status(500).json({ error: "insert failed" });
+                "SELECT id FROM booking_members WHERE slot_id = ? AND user_id = ?",
+                [slotId, userId],
+                (dupErr, dupResults) => {
+                    if (dupErr) {
+                        console.log("DUPLICATE CHECK ERROR:", dupErr);
+                        return res.status(500).json({ error: "database error" });
                     }
 
-                    //no longer available
-                    con.query(
-                        "UPDATE slots SET is_available = FALSE WHERE id = ?",
-                        [slotId]
-                    );
+                    if (dupResults.length > 0) {
+                        return res.status(400).json({ error: "you already booked this slot" });
+                    }
 
-                    res.json({ message: "request sent" });
+                    const memberId = uuidv4();
+
+                    // TYPE 3: office hours = automatic booking, no request
+                    if (slot.type === 3) {
+                        con.query(
+                            `INSERT INTO booking_members (id, booking_id, slot_id, user_id, status)
+                             VALUES (?, ?, ?, ?, 'invited')`,
+                            [memberId, slot.booking_id, slotId, userId],
+                            (err2) => {
+                                if (err2) {
+                                    console.log("TYPE 3 BOOKING ERROR:", err2);
+                                    return res.status(500).json({ error: "booking failed" });
+                                }
+
+                                // make sure it appears on dashboards
+                                con.query(
+                                    "UPDATE bookings SET status = 'approved' WHERE id = ?",
+                                    [slot.booking_id],
+                                    (err3) => {
+                                        if (err3) {
+                                            console.log("TYPE 3 APPROVE ERROR:", err3);
+                                            return res.status(500).json({ error: "booking status update failed" });
+                                        }
+
+                                        res.json({ message: "office hour booked" });
+                                    }
+                                );
+                            }
+                        );
+
+                        return;
+                    }
+
+                    con.query(
+                        `INSERT INTO booking_members (id, booking_id, slot_id, user_id, status)
+                         VALUES (?, ?, ?, ?, 'reserved')`,
+                        [memberId, slot.booking_id, slotId, userId],
+                        (err2) => {
+                            if (err2) {
+                                console.log("DB ERROR:", err2);
+                                return res.status(500).json({ error: "insert failed" });
+                            }
+
+                            con.query(
+                                "UPDATE slots SET is_available = FALSE WHERE id = ?",
+                                [slotId]
+                            );
+
+                            res.json({ message: "request sent" });
+                        }
+                    );
                 }
             );
         }
