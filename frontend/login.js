@@ -23,12 +23,18 @@ if (loginForm) {
             //show message from server
             alert(data.message);
 
-            //if successful, redirect to either dashboards
+            //if successful, redirect to dashboard
             if (data.message === "login success") {
-                localStorage.setItem("userId", data.user.id);
-                localStorage.setItem("userType", data.user.type);
-                localStorage.setItem("userEmail", data.user.email);
-                window.location.href = "dashboard.html";
+                sessionStorage.setItem("userId", data.user.id);
+                sessionStorage.setItem("userType", data.user.type);
+                sessionStorage.setItem("userEmail", data.user.email);
+                
+
+                //check if we had an invite link that is meant to redirect
+                const redirect = sessionStorage.getItem("redirectToBooking");
+                sessionStorage.removeItem("redirectToBooking");
+
+                window.location.href = redirect || "dashboard.html";
             }
 
         } catch (err) {

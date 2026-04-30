@@ -12,6 +12,7 @@ async function loadCurrentUser() {
   });
 
   if (res.status !== 200) {
+    sessionStorage.setItem("redirectToBooking",window.location.href);
     window.location.href = "index.html";
     return false;
   }
