@@ -4,6 +4,22 @@ const ownerId = params.get("ownerId");
 
 let slots = [];
 
+let currentUser = null;
+
+async function loadCurrentUser() {
+  const res = await fetch("/currentuser", {
+    credentials: "include"
+  });
+
+  if (res.status !== 200) {
+    window.location.href = "index.html";
+    return false;
+  }
+
+  currentUser = await res.json();
+  return true;
+}
+
 function toMin(t) {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
@@ -35,7 +51,10 @@ function loadSlots() {
 let currentDate = new Date();
 
 // INIT
-function init() {
+async function init() {
+  const loggedIn = await loadCurrentUser();
+  if (!loggedIn) return;
+
   document.getElementById("profName").innerText = "Professor Calendar";
   loadSlots();
 }
@@ -147,7 +166,7 @@ function renderCalendar() {
     el.onclick = () => {
       if (!slot.isAvailable) return;
 
-      const confirmRequest = confirm(`Send request for "${slot.title}"?`);
+      const confirmRequest = confirm(`Book this slot: "${slot.title}"?`);
 
       if (!confirmRequest) return;
 
@@ -160,7 +179,7 @@ function renderCalendar() {
           if (data.error) {
             alert(data.error);
           } else {
-            alert("Request sent!");
+            alert("Slot booked!");
             loadSlots();
           }
         });

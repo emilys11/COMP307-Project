@@ -73,6 +73,7 @@ async function init() {
 
     if (currentUser.role === "owner") {
         document.getElementById("create-slot-btn").style.display = "inline-block";
+        document.getElementById("invite-link-btn").style.display = "inline-block";
         await loadRequests();
     } else {
         const req = document.querySelector(".requests");
@@ -826,4 +827,16 @@ function emailUser(email) {
     }
 
     window.location.href = `mailto:${email}`;
+}
+
+function copyInviteLink() {
+    const url = `${window.location.origin}/prof-calendar.html?ownerId=${currentUser.id}`;
+
+    navigator.clipboard.writeText(url)
+        .then(() => {
+            alert("Invite link copied to clipboard!");
+        })
+        .catch(() => {
+            prompt("Copy this invite link:", url);
+        });
 }
