@@ -22,12 +22,21 @@ function loadOwners() {
     .then(res => res.json())
     .then(data => {
       console.log("Fetched owners:", data);
-      owners = data.map(prof => ({
-        id: prof.id,
-        name: prof.email.split("@")[0],
-        email: prof.email,
-        slots: []
-      }));
+      owners = data.map(prof => {
+        const emailName = prof.email.split("@")[0];
+
+        const displayName = emailName
+          .split(".")
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(" ");
+
+        return {
+          id: prof.id,
+          name: displayName,
+          email: prof.email,
+          slots: []
+        };
+      });
 
       renderOwners(owners);
     })
@@ -61,7 +70,7 @@ function renderOwners(list) {
     slotsDiv.style.display = "none";
     // EMAIL BUTTON
     const emailBtn = document.createElement("button");
-    emailBtn.textContent = "✉️ Send Email";
+    emailBtn.innerHTML = `<img src="assets/mail.svg" class="popupImg"> Send Email`;
     emailBtn.style.display = "block";
     emailBtn.style.marginBottom = "8px";
     emailBtn.style.cursor = "pointer";
@@ -73,7 +82,7 @@ function renderOwners(list) {
 
     // BOOKING BUTTON
     const bookingBtn = document.createElement("button");
-    bookingBtn.textContent = "📅 Create Booking Request";
+    bookingBtn.innerHTML = `<img src="assets/calendar.svg" class="popupImg calendar-icon"> View Slots`;
     bookingBtn.style.display = "block";
     bookingBtn.style.cursor = "pointer";
 

@@ -55,8 +55,10 @@ async function init() {
   const loggedIn = await loadCurrentUser();
   if (!loggedIn) return;
 
-  document.getElementById("profName").innerText = "Professor Calendar";
+  updateWeekLabel();
   loadSlots();
+
+  document.getElementById("profName").innerText = "Professor Calendar";
 }
 
 document.addEventListener("DOMContentLoaded", init);
@@ -233,4 +235,26 @@ async function submitRequest() {
 
   alert("Request submitted!");
   closeRequestForm();
+}
+
+
+function nextWeek() {
+  currentDate.setDate(currentDate.getDate() + 7);
+  updateWeekLabel();
+  renderCalendar();
+}
+
+function prevWeek() {
+  currentDate.setDate(currentDate.getDate() - 7);
+  updateWeekLabel();
+  renderCalendar();
+}
+
+function updateWeekLabel() {
+  const start = getStartOfWeek(currentDate);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+
+  document.getElementById("week-label").innerText =
+    `${start.toDateString()} - ${end.toDateString()}`;
 }
