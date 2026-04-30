@@ -1,8 +1,22 @@
 let owners = [];
 const container = document.getElementById("ownersList");
 
+
+async function requireLogin() {
+  const res = await fetch("/currentuser", {
+    credentials: "include"
+  });
+
+  if (res.status !== 200) {
+    window.location.href = "index.html";
+    return false;
+  }
+
+  return true;
+}
+
 function loadOwners() {
-  fetch("/profs",{
+  fetch("/profs", {
     credentials: "include"
   })
     .then(res => res.json())
@@ -22,8 +36,8 @@ function loadOwners() {
     });
 }
 
-  function renderOwners(list) {
-    container.innerHTML = "";
+function renderOwners(list) {
+  container.innerHTML = "";
 
   list.forEach(owner => {
     const box = document.createElement("div");
@@ -83,7 +97,9 @@ function loadOwners() {
   });
 }
 
-loadOwners();
+requireLogin().then(loggedIn => {
+  if (loggedIn) loadOwners();
+});
 
 const searchInput = document.getElementById("searchInput");
 
