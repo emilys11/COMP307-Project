@@ -1,3 +1,4 @@
+// Emily Smelyansky
 //logging in
 const loginForm = document.getElementById("loginForm");
 if (loginForm) {
@@ -14,9 +15,10 @@ if (loginForm) {
             //send login request to backend server node.js
             const res = await fetch(`/login`, {
                 method: "POST",
-                headers: {"Content-Type": "application/json"},
-                credentials:"include",
-                body: JSON.stringify({email, password})});
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ email, password })
+            });
 
             //convert server response
             const data = await res.json();
@@ -28,7 +30,7 @@ if (loginForm) {
                 sessionStorage.setItem("userId", data.user.id);
                 sessionStorage.setItem("userType", data.user.type);
                 sessionStorage.setItem("userEmail", data.user.email);
-                
+
 
                 //check if we had an invite link that is meant to redirect
                 const redirect = sessionStorage.getItem("redirectToBooking");

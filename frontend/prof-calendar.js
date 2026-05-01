@@ -1,3 +1,4 @@
+// Emily Smelyansky, Gabriella Tartaglia
 // GET ownerId from URL
 const params = new URLSearchParams(window.location.search);
 const ownerId = params.get("ownerId");

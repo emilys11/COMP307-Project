@@ -1,69 +1,70 @@
+<!--Emily Smelyansky-->
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <title>Register - MeetMeMcGill</title>
     <link rel="stylesheet" href="login.css">
 
     <link rel="icon" type="image/png" href="favicon.png">
-<style>
-.login-page{
-    height:100vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
+    <style>
+        .login-page {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
 
-    background:linear-gradient(135deg,#edf1fc,#fff5f5);
-}
-
-</style>
-
-
+            background: linear-gradient(135deg, #edf1fc, #fff5f5);
+        }
+    </style>
 
 </head>
 
 
 <body>
 
-<div class="login-page">
+    <div class="login-page">
 
-    <div class="login-card">
+        <div class="login-card">
 
-        <!-- LOGO -->
-        <img src="logo.png" class="logo" alt="MeetMeMcGill Logo">
+            <!-- LOGO -->
+            <img src="logo.png" class="logo" alt="MeetMeMcGill Logo">
 
-        <h1>Create an Account</h1>
+            <h1>Create an Account</h1>
 
-        <form id="registerForm">
+            <form id="registerForm">
 
-            <label>ID</label>
-            <input type="text" id="regID" pattern="\d{9}" maxlength="9" placeholder="Enter your 9-digit ID" required>
+                <label>ID</label>
+                <input type="text" id="regID" pattern="\d{9}" maxlength="9" placeholder="Enter your 9-digit ID"
+                    required>
 
-            <label>Email Address</label>
-            <input type="email" id="regEmail" placeholder="Enter your McGill email" required>
+                <label>Email Address</label>
+                <input type="email" id="regEmail" placeholder="Enter your McGill email" required>
 
-            <label>Password</label>
-            <input type="password" id="regPassword" placeholder="Create a password" required>
+                <label>Password</label>
+                <input type="password" id="regPassword" placeholder="Create a password" required>
 
-            <label>Confirm Password</label>
-            <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
+                <label>Confirm Password</label>
+                <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
 
-            <button type="submit" class="login-button">Register</button>
+                <button type="submit" class="login-button">Register</button>
 
-        </form>
+            </form>
 
-        <div class="divider">
-            <span>or</span>
+            <div class="divider">
+                <span>or</span>
+            </div>
+
+            <p class="register">
+                Already have an account? <a href="index.html">Login here</a>
+            </p>
+
         </div>
-
-        <p class="register">
-            Already have an account? <a href="index.html">Login here</a>
-        </p>
 
     </div>
 
-</div>
-
-<script src="login.js" defer></script>
+    <script src="login.js" defer></script>
 
 </body>
+
 </html>

@@ -1,3 +1,4 @@
+-- Emily Smelyansky, Megan D'Angelo
 -- Database schema will go here
 USE comp-307-db;
 
@@ -54,27 +55,3 @@ CHECK (
     end_time <= '20:00:00' AND
     start_time < end_time
 );
-
-/*USER BOOKINGS FETCH*/
-SELECT b.title, b.type, s.date, s.start_time, s.end_time, b.status
-FROM booking_members bm
-JOIN bookings b ON bm.booking_id = b.id
-JOIN slots s ON bm.slot_id = s.id
-WHERE bm.user_id = ? AND b.status = 'approved';
-
-/*OWNER BOOKINGS FETCH*/
-SELECT b.title, b.type, s.date, s.start_time, s.end_time, b.status, s.is_available
-FROM bookings b
-JOIN slots s ON s.booking_id = b.id
-WHERE b.owner_id = ?;
-
-/*ADD NEW BOOKING (with time constraint check)*/
-SELECT COUNT(*) as conflicts
-FROM booking_members bm
-JOIN bookings b ON bm.booking_id = b.id
-JOIN slots s ON bm.slot_id = s.id
-WHERE bm.user_id = ?
-  AND b.status = 'approved'
-  AND s.date = ?
-  AND s.start_time < ?
-  AND s.end_time > ?;

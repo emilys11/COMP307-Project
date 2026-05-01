@@ -1,3 +1,4 @@
+// Gabriella Tartaglia
 let owners = [];
 const container = document.getElementById("ownersList");
 

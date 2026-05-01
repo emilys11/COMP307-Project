@@ -1,16 +1,4 @@
-/*let currentUser = {
-    role: "owner", // change to "user" to test
-    name: "Sabrina Carpenter",
-    email: "SC@example.com",
-    id: "260000000"
-};*/
-
-/*let currentUser = {
-    role: "user", // change to "user" to test
-    name: "Alex Johnson",
-    email: "alex@example.com",
-    id: "260000001"
-};*/
+// Emily Smelyansky, Megan D'Angelo, Gabriella Tartaglia
 let currentUser = null;
 
 async function loadCurrentUser() {
@@ -44,25 +32,6 @@ let currentDate = new Date();
 let events = [];
 let visibleEvents = [];
 
-// MOCK EVENTS
-/*const events = [
-    {
-        title: "Team Meeting",
-        date: "2026-04-20",
-        start: "9:00",
-        end: "9:30",
-        owner: {
-            name: "Sabrina Carpenter",
-            email: "SC@example.com"
-        },
-        members: [
-            { name: "Alex Johnson", email: "alex@example.com" },
-            { name: "Emily Davis", email: "emily@example.com" }
-        ]
-    }
-];*/
-
-
 // INIT 
 async function init() {
     await loadCurrentUser();
@@ -83,23 +52,6 @@ async function init() {
 
 document.addEventListener("DOMContentLoaded", init);
 
-/*function init() {
-    loadAvatar();
-    updateWeekLabel();
-    loadEvents();
-    
-
-if (currentUser.role === "owner") {
-    renderRequests();
-    document.getElementById("create-slot-btn").style.display = "inline-block";
-} else {
-    const req = document.querySelector(".requests");
-    if (req) req.remove();
-}
-}
-
-document.addEventListener("DOMContentLoaded", init);*/
-
 function getStartOfWeek(date) {
     const d = new Date(date);
     const day = d.getDay(); // 0 = Sunday
@@ -117,16 +69,6 @@ function loadAvatar() {
     const saved = localStorage.getItem("avatarPhoto");
 
     const initialsElement = document.getElementById("avatar-initials");
-
-    /*
-    if (saved) {
-        const img = document.getElementById("avatar-img");
-        const initials = document.getElementById("avatar-initials");
-        img.src = saved;
-        img.style.display = "block";
-        initials.style.display = "none";
-        return;
-    }*/
 
     //initials instead
     initialsElement.style.display = "none";
@@ -572,27 +514,6 @@ function updateWeekLabel() {
     document.getElementById("week-label").innerText =
         `${start.toDateString()} - ${end.toDateString()}`;
 }
-
-
-// MOCK REQUESTS 
-/*const requests = [
-    {
-        title: "Strategy Discussion",
-        name: "Alex Johnson",
-        email: "alex.j@example.com",
-        date: "Tue, Apr 21",
-        time: "9:30 - 11:30",
-        requestedAt: "Apr 6 at 14:32"
-    },
-    {
-        title: "Code Review Session",
-        name: "Emily Smelyansky",
-        email: "emily.smelyansky@mail.mcgill.ca",
-        date: "Wed, Apr 22",
-        time: "15:00 - 16:00",
-        requestedAt: "Apr 7 at 09:15"
-    }
-];*/
 
 let requests = [];
 
