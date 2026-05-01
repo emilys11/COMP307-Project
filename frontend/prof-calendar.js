@@ -203,12 +203,12 @@ function renderCalendar() {
         return;
       }
 
-      if (!confirm(`Send request for "${slot.title}"?`)) return;
+      if (!confirm(`Book this slot: "${slot.title}"?`)) return;
       fetch(`/slots/${slot.id}/request`, { credentials: "include", method: "POST" })
         .then(res => res.json())
         .then(data => {
           if (data.error) alert(data.error);
-          else { alert("Request sent!"); loadSlots(); }
+          else { alert("Slot booked!"); loadSlots(); }
         });
     };
 
