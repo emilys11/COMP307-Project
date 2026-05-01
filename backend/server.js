@@ -215,12 +215,13 @@ app.get("/api/bookings/owner/:id", requireLogin, (req, res) => {
     const ownerId = req.params.id;
 
     con.query(
-        `SELECT b.title, b.type, s.id AS slot_id, s.date, s.start_time, s.end_time, b.status, s.is_available, s.is_public,
-        u.email AS owner_email
+        `SELECT b.title, b.type, s.id AS slot_id, s.date, s.start_time, s.end_time, b.status, 
+                s.is_available, s.is_public, u.email AS owner_email
         FROM bookings b
         JOIN slots s ON s.booking_id = b.id
         JOIN Users u ON b.owner_id = u.id
-        WHERE b.owner_id = ? AND b.status = 'approved'`,
+        WHERE b.owner_id = ? 
+          AND (b.status = 'approved' OR (b.status = 'pending' AND b.type = 2))`,
         [ownerId],
         (err, rows) => {
             if (err) {
@@ -275,7 +276,7 @@ app.get("/profs/:id/slots", requireLogin, (req, res) => {
     const ownerId = req.params.id;
 
     con.query(
-        `SELECT s.id, s.date, s.start_time, s.end_time, s.is_available, s.is_public, b.title, b.type
+        `SELECT s.id, s.date, s.start_time, s.end_time, s.is_available, s.vote_count, s.is_public, b.title, b.type
         FROM slots s
         JOIN bookings b ON s.booking_id = b.id
         WHERE b.owner_id = ? AND s.is_public = 1
@@ -359,7 +360,6 @@ app.post("/slots/:id/request", requireLogin, (req, res) => {
                                     return res.status(500).json({ error: "booking failed" });
                                 }
 
-                                // make sure it appears on dashboards
                                 con.query(
                                     "UPDATE bookings SET status = 'approved' WHERE id = ?",
                                     [slot.booking_id],
@@ -374,10 +374,45 @@ app.post("/slots/:id/request", requireLogin, (req, res) => {
                                 );
                             }
                         );
-
                         return;
                     }
 
+                    // TYPE 2: group meeting — cast a vote, no owner request
+                    if (slot.type === 2) {
+                        // check for duplicate vote
+                        con.query(
+                            `SELECT id FROM slot_votes WHERE slot_id = ? AND user_id = ?`,
+                            [slotId, userId],
+                            (voteCheckErr, voteCheckResults) => {
+                                if (voteCheckErr) {
+                                    return res.status(500).json({ error: "database error" });
+                                }
+
+                                if (voteCheckResults.length > 0) {
+                                    return res.status(400).json({ error: "you already voted for this slot" });
+                                }
+
+                                const voteId = uuidv4();
+                                con.query(
+                                    `INSERT INTO slot_votes (id, slot_id, user_id) VALUES (?, ?, ?)`,
+                                    [voteId, slotId, userId],
+                                    (err2) => {
+                                        if (err2) {
+                                            return res.status(500).json({ error: "vote failed" });
+                                        }
+                                        con.query(
+                                            "UPDATE slots SET vote_count = vote_count + 1 WHERE id = ?",
+                                            [slotId]
+                                        );
+                                        res.json({ message: "vote cast" });
+                                    }
+                                );
+                            }
+                        );
+                        return;
+                    }
+
+                    // TYPE 1: send request to owner
                     con.query(
                         `INSERT INTO booking_members (id, booking_id, slot_id, user_id, status)
                          VALUES (?, ?, ?, ?, 'reserved')`,
@@ -614,11 +649,9 @@ app.post("/slots/:id/cancel", requireLogin, (req, res) => {
 
 //owner creates a slot
 app.post("/api/slots/create", requireLogin, (req, res) => {
-    const { title, date, start, end, type, weeks } = req.body;
+    const { title, date, start, end, type, weeks, slots } = req.body;
     const ownerId = req.session.user.id;
-
     const bookingId = uuidv4();
-    const slotId = uuidv4();
     const numWeeks = weeks || 1;
 
     con.query(
@@ -626,21 +659,36 @@ app.post("/api/slots/create", requireLogin, (req, res) => {
         VALUES (?, ?, ?, ?, 'approved', ?, ?)`,
         [bookingId, ownerId, title, type, type === 3 ? 1 : 0, type === 3 ? numWeeks : null],
         (err) => {
-            if (err) {
-                console.log("BOOKING INSERT ERROR:", err);
-                return res.status(500).json({ error: err.message });
+            if (err) return res.status(500).json({ error: err.message });
+
+            // type 2 — insert multiple slots
+            if (type === 2) {
+                let completed = 0;
+                slots.forEach(slot => {
+                    con.query(
+                        `INSERT INTO slots (id, booking_id, date, start_time, end_time, is_available, is_public)
+                        VALUES (?, ?, ?, ?, ?, TRUE, FALSE)`,
+                        [uuidv4(), bookingId, slot.date, slot.start, slot.end],
+                        (err2) => {
+                            if (err2) return res.status(500).json({ error: err2.message });
+                            completed++;
+                            if (completed === slots.length) {
+                                res.json({ message: "group meeting created", bookingId });
+                            }
+                        }
+                    );
+                });
+                return;
             }
 
-            // create a slot for each week
+            // type 3 — existing recurring logic
             const slotInserts = [];
             for (let i = 0; i < numWeeks; i++) {
                 const slotDate = new Date(date + "T00:00:00");
                 slotDate.setDate(slotDate.getDate() + i * 7);
-                const slotDateStr = slotDate.toISOString().split("T")[0];
-                slotInserts.push([uuidv4(), bookingId, slotDateStr, start, end, true]);
+                slotInserts.push([uuidv4(), bookingId, slotDate.toISOString().split("T")[0], start, end, true]);
             }
 
-            // insert all slots
             let completed = 0;
             slotInserts.forEach(slot => {
                 con.query(
@@ -648,10 +696,7 @@ app.post("/api/slots/create", requireLogin, (req, res) => {
                     VALUES (?, ?, ?, ?, ?, ?)`,
                     slot,
                     (err2) => {
-                        if (err2) {
-                            console.log("SLOT INSERT ERROR:", err2);
-                            return res.status(500).json({ error: err2.message });
-                        }
+                        if (err2) return res.status(500).json({ error: err2.message });
                         completed++;
                         if (completed === slotInserts.length) {
                             res.json({ message: "slots created", bookingId });
@@ -662,6 +707,7 @@ app.post("/api/slots/create", requireLogin, (req, res) => {
         }
     );
 });
+
 
 app.post("/api/requests/create", requireLogin, (req, res) => {
     const { title, date, start, end, ownerId } = req.body;
@@ -782,22 +828,37 @@ app.delete("/api/slots/:id", requireLogin, (req, res) => {
     const ownerId = req.session.user.id;
 
     con.query(
-        `SELECT s.id, s.booking_id FROM slots s
-        JOIN bookings b ON s.booking_id = b.id
-        WHERE s.id = ? AND b.owner_id = ?`,
+        `SELECT s.id, s.booking_id, b.type FROM slots s
+         JOIN bookings b ON s.booking_id = b.id
+         WHERE s.id = ? AND b.owner_id = ?`,
         [slotId, ownerId],
         (err, results) => {
             if (err || results.length === 0) {
                 return res.status(403).json({ error: "slot not found" });
             }
 
-            const bookingId = results[0].booking_id;
+            const { booking_id: bookingId, type } = results[0];
 
-            con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
-                con.query("DELETE FROM slots WHERE id = ?", [slotId], () => {
-                    con.query("DELETE FROM bookings WHERE id = ?", [bookingId], (err2) => {
-                        if (err2) return res.status(500).json({ error: "delete failed" });
-                        res.json({ message: "slot and booking deleted" });
+            con.query("DELETE FROM slot_votes WHERE slot_id = ?", [slotId], () => {
+                con.query("DELETE FROM booking_members WHERE slot_id = ?", [slotId], () => {
+                    con.query("DELETE FROM slots WHERE id = ?", [slotId], () => {
+                        con.query(
+                            "SELECT COUNT(*) AS count FROM slots WHERE booking_id = ?",
+                            [bookingId],
+                            (err2, countRows) => {
+                                if (err2) return res.status(500).json({ error: "delete failed" });
+
+                                const remaining = countRows[0].count;
+                                if (remaining === 0) {
+                                    con.query("DELETE FROM bookings WHERE id = ?", [bookingId], (err3) => {
+                                        if (err3) return res.status(500).json({ error: "delete failed" });
+                                        res.json({ message: "slot and booking deleted" });
+                                    });
+                                } else {
+                                    res.json({ message: "slot deleted" });
+                                }
+                            }
+                        );
                     });
                 });
             });
@@ -805,6 +866,99 @@ app.delete("/api/slots/:id", requireLogin, (req, res) => {
     );
 });
 
+app.post("/slots/:id/finalize", requireLogin, async (req, res) => {
+    const slotId = req.params.id;
+    const { recurring, weeks } = req.body;
+
+    // get slot + booking info directly, don't rely on voters for bookingId
+    con.query(
+        `SELECT s.booking_id, s.date, s.start_time, s.end_time, b.title
+         FROM slots s
+         JOIN bookings b ON s.booking_id = b.id
+         WHERE s.id = ?`,
+        [slotId],
+        (err, slotRows) => {
+            if (err || slotRows.length === 0) {
+                return res.status(400).json({ error: "slot not found" });
+            }
+
+            const { booking_id: bookingId, date, start_time, end_time, title } = slotRows[0];
+
+            // get all voters for this slot
+            con.query(
+                `SELECT sv.user_id, u.email
+                 FROM slot_votes sv
+                 JOIN Users u ON sv.user_id = u.id
+                 WHERE sv.slot_id = ?`,
+                [slotId],
+                async (err2, voters) => {
+                    if (err2) return res.status(500).json({ error: err2.message });
+
+                    // update booking to approved
+                    con.query(
+                        `UPDATE bookings SET status = 'approved', is_recurring = ?, recurrence_weeks = ? WHERE id = ?`,
+                        [recurring ? 1 : 0, recurring ? parseInt(weeks) : null, bookingId],
+                        async (err3) => {
+                            if (err3) return res.status(500).json({ error: err3.message });
+
+                            // insert recurring slots if needed
+                            if (recurring && weeks > 1) {
+                                for (let i = 1; i < parseInt(weeks); i++) {
+                                    const newDate = new Date(date);
+                                    newDate.setDate(newDate.getDate() + i * 7);
+                                    const dateStr = newDate.toISOString().split("T")[0];
+                                    con.query(
+                                        `INSERT INTO slots (id, booking_id, date, start_time, end_time, is_available, is_public)
+                                         VALUES (?, ?, ?, ?, ?, FALSE, FALSE)`,
+                                        [uuidv4(), bookingId, dateStr, start_time, end_time]
+                                    );
+                                }
+                            }
+
+                            // add voters as members and email them
+                            if (voters.length === 0) {
+                                return res.json({ message: "finalized with no members" });
+                            }
+
+                            let completed = 0;
+                            voters.forEach(voter => {
+                                con.query(
+                                    `INSERT IGNORE INTO booking_members (id, booking_id, slot_id, user_id, status)
+                                     VALUES (?, ?, ?, ?, 'invited')`,
+                                    [uuidv4(), bookingId, slotId, voter.user_id],
+                                    async (err4) => {
+                                        if (err4) console.log("MEMBER INSERT ERROR:", err4);
+
+                                        try {
+                                            await transporter.sendMail({
+                                                from: `"MeetMeMcGill" <meetmemcgill.noreply@gmail.com>`,
+                                                to: voter.email,
+                                                subject: `Meeting Confirmed: ${title}`,
+                                                html: `
+                                                    <h2>Your meeting has been confirmed!</h2>
+                                                    <p><strong>Title:</strong> ${title}</p>
+                                                    <p><strong>Date:</strong> ${new Date(date).toDateString()}</p>
+                                                    <p><strong>Time:</strong> ${start_time.slice(0, 5)} - ${end_time.slice(0, 5)}</p>
+                                                `
+                                            });
+                                        } catch (e) {
+                                            console.log("EMAIL ERROR:", e);
+                                        }
+
+                                        completed++;
+                                        if (completed === voters.length) {
+                                            res.json({ message: "finalized and members notified" });
+                                        }
+                                    }
+                                );
+                            });
+                        }
+                    );
+                }
+            );
+        }
+    );
+});
 
 //send to index.html(login page)
 app.get("/", (req, res) => {
