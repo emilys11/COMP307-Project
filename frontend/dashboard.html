@@ -110,6 +110,20 @@
                     </div>
 
                 </div>
+                <div id="finalize-section"
+                    style="display:none; margin-top:15px; border-top:1px solid #eee; padding-top:10px;">
+                    <p style="font-size:13px; margin:0 0 8px 0;">Finalize this slot as the meeting time?</p>
+                    <label style="font-size:13px;">
+                        <input type="checkbox" id="finalize-recurring"> Recurring
+                    </label>
+                    <div id="finalize-weeks-div" style="display:none; margin-top:6px;">
+                        <input type="number" id="finalize-weeks" min="1" max="52" placeholder="Number of weeks"
+                            style="padding:5px; border:1px solid #ccc; border-radius:6px; width:100%; box-sizing:border-box;">
+                    </div>
+                    <button class="approve" style="margin-top:8px; width:100%;" onclick="finalizeSlot()">
+                        ✓ Finalize Meeting
+                    </button>
+                </div>
 
                 <h3 id="popup-title"></h3>
                 <p id="popup-time"></p>
@@ -147,13 +161,24 @@
             <label>Booking Type</label>
             <div class="slot-type-options">
                 <label>
-                    <input type="radio" name="slot-type" value="2" checked onclick="toggleRecurring()">
+                    <input type="radio" name="slot-type" value="2" onclick="toggleRecurring()">
                     Group Meeting
                 </label>
                 <label>
                     <input type="radio" name="slot-type" value="3" onclick="toggleRecurring()">
                     Office Hours
                 </label>
+            </div>
+
+            <div id="group-meeting-slots" style="display:none;">
+                <label>Add Available Time Slots</label>
+                <div id="added-slots-list"></div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <input type="date" id="group-slot-date">
+                    <input type="time" id="group-slot-start" min="08:00" max="20:00">
+                    <input type="time" id="group-slot-end" min="08:00" max="20:00">
+                    <button type="button" onclick="addGroupSlot()">+ Add</button>
+                </div>
             </div>
 
             <!-- only shows when office hours is selected -->

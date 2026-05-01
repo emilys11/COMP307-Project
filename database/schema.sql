@@ -55,3 +55,14 @@ CHECK (
     end_time <= '20:00:00' AND
     start_time < end_time
 );
+
+CREATE TABLE slot_votes (
+  id VARCHAR(36) PRIMARY KEY,
+  slot_id VARCHAR(36) NOT NULL,
+  user_id VARCHAR(9) NOT NULL,
+  FOREIGN KEY (slot_id) REFERENCES slots(id),
+  FOREIGN KEY (user_id) REFERENCES Users(id),
+  UNIQUE KEY unique_vote (slot_id, user_id)
+);
+
+ALTER TABLE slots ADD COLUMN vote_count INT DEFAULT 0;

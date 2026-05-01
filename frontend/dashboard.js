@@ -81,7 +81,7 @@ async function loadEvents() {
     try {
         const endpoint = currentUser.role === "owner" ? `/api/bookings/owner/${currentUser.id}` : `/api/bookings/user/${currentUser.id}`;
 
-        const response = await fetch(endpoint,{credentials: "include"});
+        const response = await fetch(endpoint, { credentials: "include" });
         const data = await response.json();
 
         events = data.map(b => ({
@@ -317,6 +317,13 @@ function openBookingPopup(e) {
             privacyBtn.title = e.isPublic ? "Make Private" : "Make Public";
             privacyBtn.querySelector("img").src = e.isPublic ? "assets/visible.svg" : "assets/visibile_off.svg";
         }
+
+        const finalizeDiv = document.getElementById("finalize-section");
+        if (currentUser.role === "owner" && e.type === 2 && e.status === "pending") {
+            finalizeDiv.style.display = "block";
+        } else {
+            finalizeDiv.style.display = "none";
+        }
     }
 
     // RENDER PEOPLE
@@ -417,7 +424,7 @@ async function deleteBooking() {
             });
         }
 
-        const res = await fetch(`/api/slots/${e.slot_id}`,{method: "DELETE",credentials: "include"});
+        const res = await fetch(`/api/slots/${e.slot_id}`, { method: "DELETE", credentials: "include" });
 
         if (!res.ok) {
             const data = await res.json();
@@ -593,8 +600,8 @@ async function approveRequest(index) {
     const res = await fetch(`/slots/${id}/approve`, {
         method: "POST",
         credentials: "include",
-        headers:{"Content-Type": "application/json"},
-        body: JSON.stringify({requestId: r.request_id})
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: r.request_id })
     });
 
     if (!res.ok) {
@@ -629,14 +636,46 @@ async function rejectRequest(index) {
     await loadEvents();
 }
 
+let pendingGroupSlots = [];
+
+function addGroupSlot() {
+    const date = document.getElementById("group-slot-date").value;
+    const start = document.getElementById("group-slot-start").value;
+    const end = document.getElementById("group-slot-end").value;
+
+    if (!date || !start || !end) {
+        alert("Please fill in date and time");
+        return;
+    }
+
+    if (!isValidTimeRange(start, end)) {
+        alert("Time must be within 8:00 - 20:00");
+        return;
+    }
+
+    pendingGroupSlots.push({ date, start, end });
+
+    const list = document.getElementById("added-slots-list");
+    const item = document.createElement("div");
+    item.style.cssText = "background:#f3f4f6; padding:6px; border-radius:6px; margin-bottom:4px; font-size:13px;";
+    item.innerText = `${new Date(date + "T00:00:00").toDateString()} ${start} - ${end}`;
+    list.appendChild(item);
+
+    document.getElementById("group-slot-date").value = "";
+    document.getElementById("group-slot-start").value = "";
+    document.getElementById("group-slot-end").value = "";
+}
+
 function openCreateSlot() {
     // clear previous values
+    pendingGroupSlots = [];
+    document.getElementById("added-slots-list").innerHTML = "";
     document.getElementById("slot-title").value = "";
     document.getElementById("slot-date").value = "";
     document.getElementById("slot-start").value = "";
     document.getElementById("slot-end").value = "";
     document.getElementById("create-slot-error").style.display = "none";
-    document.querySelector('input[name="slot-type"][value="2"]').checked = true;
+    document.querySelectorAll('input[name="slot-type"]').forEach(r => r.checked = false);
     document.getElementById("slot-weeks").value = "";
     document.getElementById("recurring-weeks-div").style.display = "none";
 
@@ -659,29 +698,67 @@ function closeCreateSlot() {
 
 function toggleRecurring() {
     const type = document.querySelector('input[name="slot-type"]:checked').value;
-    const recurringDiv = document.getElementById("recurring-weeks-div");
-    recurringDiv.style.display = type === "3" ? "block" : "none";
+    document.getElementById("recurring-weeks-div").style.display = type === "3" ? "block" : "none";
+    document.getElementById("group-meeting-slots").style.display = type === "2" ? "block" : "none";
 }
 
 async function submitCreateSlot() {
-    console.log("submitCreateSlot called");
     const title = document.getElementById("slot-title").value.trim();
-    const date = document.getElementById("slot-date").value;
-    const start = document.getElementById("slot-start").value;
-    const end = document.getElementById("slot-end").value;
-    const type = document.querySelector('input[name="slot-type"]:checked').value;
-    const weeks = document.getElementById("slot-weeks").value;
+    const type = parseInt(document.querySelector('input[name="slot-type"]:checked').value);
     const errorDiv = document.getElementById("create-slot-error");
 
-    if (!title || !date || !start || !end) {
-        errorDiv.innerText = "Please fill in all fields.";
+    if (!title) {
+        errorDiv.innerText = "Please enter a title.";
         errorDiv.style.display = "block";
         return;
     }
 
-    // require weeks if office hours
-    if (type === "3" && (!weeks || weeks < 1)) {
-        errorDiv.innerText = "Please enter the number of weeks for office hours.";
+    // type 2 
+    if (type === 2) {
+        const date = document.getElementById("slot-date").value;
+        const start = document.getElementById("slot-start").value;
+        const end = document.getElementById("slot-end").value;
+
+        if (!date || !start || !end) {
+            errorDiv.innerText = "Please fill in a date and time.";
+            errorDiv.style.display = "block";
+            return;
+        }
+
+        if (!isValidTimeRange(start, end)) {
+            errorDiv.innerText = "Time must be within 8:00 - 20:00";
+            errorDiv.style.display = "block";
+            return;
+        }
+
+        const allSlots = [{ date, start, end }, ...pendingGroupSlots];
+
+        const res = await fetch("/api/slots/create", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, type, slots: allSlots })
+        });
+
+        if (!res.ok) {
+            errorDiv.innerText = "Failed to create slot.";
+            errorDiv.style.display = "block";
+            return;
+        }
+
+        closeCreateSlot();
+        await loadEvents();
+        return;
+    }
+
+    // type 3 
+    const date = document.getElementById("slot-date").value;
+    const start = document.getElementById("slot-start").value;
+    const end = document.getElementById("slot-end").value;
+    const weeks = document.getElementById("slot-weeks").value;
+
+    if (!date || !start || !end) {
+        errorDiv.innerText = "Please fill in all fields.";
         errorDiv.style.display = "block";
         return;
     }
@@ -698,17 +775,16 @@ async function submitCreateSlot() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
             title,
+            type,
             date,
             start,
             end,
-            type: parseInt(type),
-            weeks: type === "3" ? parseInt(weeks) : 1  // default 1 week for non-office hours
+            weeks: type === 3 ? parseInt(weeks) : 1
         })
     });
 
     if (!res.ok) {
         const text = await res.text();
-        console.log("server error:", text);
         errorDiv.innerText = "Failed to create slot.";
         errorDiv.style.display = "block";
         return;
@@ -718,6 +794,42 @@ async function submitCreateSlot() {
     await loadEvents();
 }
 
+document.getElementById("finalize-recurring").addEventListener("change", function () {
+    document.getElementById("finalize-weeks-div").style.display =
+        this.checked ? "block" : "none";
+});
+
+async function finalizeSlot() {
+    const e = currentEvent;
+    if (!e) return;
+
+    const recurring = document.getElementById("finalize-recurring").checked;
+    const weeks = parseInt(document.getElementById("finalize-weeks").value) || 1;
+
+    if (recurring && weeks < 1) {
+        alert("Please enter number of weeks");
+        return;
+    }
+
+    if (!confirm(`Finalize "${e.title}" as the meeting time? All voters will be notified.`)) return;
+
+    const res = await fetch(`/slots/${e.slot_id}/finalize`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recurring, weeks })
+    });
+
+    if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || "Finalize failed");
+        return;
+    }
+
+    alert("Meeting finalized! All voters have been notified.");
+    closePopup();
+    await loadEvents();
+}
 
 // DROPDOWN
 function toggleDropdown() {

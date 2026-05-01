@@ -13,7 +13,7 @@ async function loadCurrentUser() {
   });
 
   if (res.status !== 200) {
-    sessionStorage.setItem("redirectToBooking",window.location.href);
+    sessionStorage.setItem("redirectToBooking", window.location.href);
     window.location.href = "index.html";
     return false;
   }
@@ -166,8 +166,11 @@ function renderCalendar() {
     const el = document.createElement("div");
     el.className = "event";
 
-    el.innerHTML = `<div style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${slot.title}</div>
-      ${durationMin > 30 ? `<span style="font-size:11px">${startLabel} - ${endLabel}</span>` : ""}`;
+    el.innerHTML = `
+    <div style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${slot.title}</div>
+    ${slot.type === 2 ? `<span style="font-size:10px">👥 ${slot.voteCount || 0} votes</span>` : ""}
+    ${durationMin > 30 ? `<span style="font-size:11px">${startLabel} - ${endLabel}</span>` : ""}
+    `;
 
     el.style.background = slot.isAvailable ? "#3b82f6" : "#ef4444";
     el.style.position = "absolute";
@@ -181,22 +184,31 @@ function renderCalendar() {
     el.onclick = () => {
       if (!slot.isAvailable) return;
 
-      const confirmRequest = confirm(`Book this slot: "${slot.title}"?`);
+      if (slot.type === 2) {
+        if (!confirm(`Vote for "${slot.title}" on ${slot.date} at ${startLabel}?`)) return;
 
-      if (!confirmRequest) return;
+        fetch(`/slots/${slot.id}/vote`, {
+          credentials: "include",
+          method: "POST"
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data.error) {
+              alert(data.error);
+            } else {
+              alert("Vote recorded!");
+              loadSlots();
+            }
+          });
+        return;
+      }
 
-      fetch(`/slots/${slot.id}/request`, {
-        credentials: "include",
-        method: "POST"
-      })
+      if (!confirm(`Send request for "${slot.title}"?`)) return;
+      fetch(`/slots/${slot.id}/request`, { credentials: "include", method: "POST" })
         .then(res => res.json())
         .then(data => {
-          if (data.error) {
-            alert(data.error);
-          } else {
-            alert("Slot booked!");
-            loadSlots();
-          }
+          if (data.error) alert(data.error);
+          else { alert("Request sent!"); loadSlots(); }
         });
     };
 
