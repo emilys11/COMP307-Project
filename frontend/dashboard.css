@@ -478,3 +478,136 @@ button, input, select, textarea {
 .left a:hover {
   opacity: 0.7;
 }
+
+@media (max-width: 768px), (pointer: coarse) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .navbar {
+    padding: 4px 6px;
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .left {
+    font-size: 12px !important;
+    gap: 2px !important;
+    padding: 2px 4px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .left button, .left a, .create-slot-btn{
+    font-size: 10px !important;
+    padding: 3px 5px;
+    margin-left: 0px !important;
+  }
+
+  #invite-link-btn { 
+    font-size: 10px !important;
+    padding: 3px 5px !important;
+    margin-left: 0px !important;
+    width: 150px;
+  }
+
+  .logo {
+    width: 22px !important;
+    flex-shrink: 0;
+  }
+
+  .home {
+    width: 22px !important;
+  }
+
+  .avatar {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 10px;
+  }
+
+  .right {
+    padding: 2px 4px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .requests {
+    margin: 5px;
+    padding: 5px 8px;
+  }
+
+  .dropdown-header h3 {
+    font-size: 13px;
+  }
+
+  .upcoming-sidebar {
+    display: none;
+  }
+
+  .calendar-wrapper {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .calendar-container {
+    display: flex !important;
+    width: 100%;
+    margin: 5px auto;
+    max-height: calc(100vh - 120px);
+  }
+
+  .calendar {
+    grid-template-columns: 36px repeat(7, 1fr);
+    grid-template-rows: 30px repeat(12, 44px);
+  }
+
+  .time {
+    font-size: 8px !important;
+    padding: 1px !important;
+    word-break: break-all;
+  }
+
+  .day-header {
+    font-size: 10px;
+    padding: 3px 1px;
+  }
+
+  .time {
+    font-size: 9px;
+    padding: 2px 1px;
+  }
+
+  .event {
+    font-size: 9px;
+    padding: 2px;
+    border-radius: 3px;
+  }
+
+  .calendar-header {
+    display: flex !important;
+    margin: 5px;
+    gap: 8px;
+  }
+
+  .calendar-header h2 {
+    font-size: 12px;
+  }
+
+  .arrow {
+    width: 20px;
+  }
+
+  .popup {
+    width: 90vw;
+    left: 50% !important;
+    top: 50% !important;
+  }
+
+  .left {
+    font-size: 14px;
+    gap: 4px;
+  }
+}
